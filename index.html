@@ -819,7 +819,7 @@
     ["Uruguay", "South America", "uy", "Montevideo", -32.52, -55.77, "Southern Cone", 1, "Blue-White-Blue Stripes", "9 white and blue stripes with golden Sun of May in white canton; compare Argentina (3 stripes) & Greece (cross in canton)."],
     ["Uzbekistan", "Asia", "uz", "Tashkent", 41.38, 64.59, "Central Asia", 0, "", "Blue-white-green with thin red edges, white crescent, and 12 stars."],
     ["Vanuatu", "Oceania", "vu", "Port Vila", -15.38, 166.96, "Oceania (Melanesia)", 0, "", "Red over green with black hoist triangle, gold Y-band, and boar's tusk emblem."],
-    ["Vatican City", "Europe", "va", "Vatican City", 41.9, 12.45, "Southern Europe (Rome Enclave)", 0, "", "Square vertical yellow and white halves with crossed keys of St Peter and papal tiara."],
+    ["Vatican City", "Europe", "va", "Vatican City", 41.9029, 12.4534, "Southern Europe (Rome Enclave)", 0, "", "Square vertical yellow and white halves with crossed keys of St Peter and papal tiara."],
     ["Venezuela", "South America", "ve", "Caracas", 6.42, -66.59, "Northern South America", 0, "Gran Colombia Tricolors", "Equal yellow-blue-red horizontal bands with arc of 8 white stars in blue band; compare Colombia (plain, wide yellow) & Ecuador (condor crest)."],
     ["Vietnam", "Asia", "vn", "Hanoi", 14.06, 108.28, "Southeast Asia", 1, "", "Solid red field with large golden-yellow 5-pointed star in center; compare China & Morocco."],
     ["Yemen", "Asia", "ye", "Sanaa", 15.55, 48.52, "Arabian Peninsula (Middle East)", 0, "Pan-Arab Horizontal Tricolors", "Plain red-white-black horizontal tricolor (NO stars or emblem); compare Egypt (gold eagle), Iraq (green script) & Syria (green-white-black with 3 red stars)."],
@@ -948,8 +948,37 @@
     return countryBordersPromise;
   }
 
+  var COUNTRY_BORDER_OVERRIDES = {
+    // Natural Earth 1:50m places Vatican City ~1.4 km west over Rome; use surveyed wall/St. Peter's Square boundary
+    "va": {
+      type: "Polygon",
+      coordinates: [[
+        [12.458324, 41.902596],
+        [12.458346, 41.901542],
+        [12.457509, 41.901015],
+        [12.454569, 41.900329],
+        [12.450857, 41.900616],
+        [12.448754, 41.900888],
+        [12.447767, 41.900856],
+        [12.445815, 41.901942],
+        [12.447853, 41.903315],
+        [12.448926, 41.904289],
+        [12.450042, 41.905647],
+        [12.451437, 41.906733],
+        [12.455385, 41.907324],
+        [12.455728, 41.906349],
+        [12.457638, 41.905790],
+        [12.457595, 41.903363],
+        [12.458324, 41.902596]
+      ]]
+    }
+  };
+
   function getCountryGeometry(item) {
     if (!item) return null;
+    if (item.iso2 && COUNTRY_BORDER_OVERRIDES[item.iso2]) {
+      return COUNTRY_BORDER_OVERRIDES[item.iso2];
+    }
     if (item.iso2 && countryBordersByIso[item.iso2]) {
       return countryBordersByIso[item.iso2];
     }
