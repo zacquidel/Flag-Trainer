@@ -55,7 +55,7 @@
     padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
   }
   .mini-btn:hover { background: #334155; border-color: #38bdf8; }
-  .clear-label-short { display: none; }
+  .clear-label-short, .map-label-short { display: none; }
 
   .flag-controls-row {
     display: flex; justify-content: space-between; align-items: center;
@@ -490,6 +490,8 @@
     #btn-flag-map-toggle {
       padding: 5px 8px; font-size: 11.5px; min-height: 32px; border-radius: 7px;
     }
+    .map-label-full { display: none; }
+    .map-label-short { display: inline; }
     #flag-progress-badge {
       grid-column: 3; grid-row: 1; justify-self: end;
       font-size: 11.5px; white-space: nowrap;
@@ -522,7 +524,7 @@
       font-size: 12px; padding: 10px 28px 10px 12px;
     }
     #flag-map-onboard-bubble::before {
-      left: 162px; transform: none;
+      left: 170px; transform: none;
     }
 
     /* Work Area: explicit non-flex heights so flag & map NEVER collapse in column mode */
@@ -781,7 +783,7 @@
     </div>
 
     <div class="flag-controls-row" id="flag-controls-row">
-      <button id="btn-mobile-options" type="button" onclick="toggleMobileOptions(event)" aria-expanded="false" aria-controls="flag-controls-row" title="Show or hide Deck and Mode options">⚙️ Options ▾</button>
+      <button id="btn-mobile-options" type="button" onclick="toggleMobileOptions(event)" aria-expanded="false" aria-controls="flag-controls-row" title="Show or hide Deck and Mode options">⚙️ Deck &amp; Mode ▾</button>
       <div class="control-group control-deck">
         <span>Deck:</span>
         <select id="flag-continent-select" onchange="changeFlagContinent(this.value)" aria-label="Study Deck">
@@ -808,7 +810,7 @@
       </div>
       <div class="flag-toggle-wrap">
         <button id="btn-flag-map-toggle" onclick="toggleFlagMapOnReveal()" title="Toggle whether revealing a flag automatically displays its location and highlighted country border shape on the world map.">
-          🗺️ Map on Reveal: ON
+          🗺️ <span class="map-label-full">Map on Reveal</span><span class="map-label-short">Map</span>: ON
         </button>
         <div id="flag-map-onboard-bubble" role="button" tabindex="0" onclick="dismissFlagOnboardingBubble(event)" onkeydown="if(event.key==='Enter'||event.key===' '||event.key==='Escape'){event.preventDefault();event.stopPropagation();dismissFlagOnboardingBubble(event);}" title="Dismiss study tip">
           <span class="onboard-bubble-close" aria-hidden="true">✕</span>
@@ -1394,16 +1396,30 @@
     } catch (e) {}
   }
 
+  function renderMapToggleButton() {
+    var mapBtn = document.getElementById("btn-flag-map-toggle");
+    if (!mapBtn) return;
+    mapBtn.textContent = "";
+    mapBtn.appendChild(document.createTextNode("🗺️ "));
+    var fullSpan = document.createElement("span");
+    fullSpan.className = "map-label-full";
+    fullSpan.textContent = "Map on Reveal";
+    var shortSpan = document.createElement("span");
+    shortSpan.className = "map-label-short";
+    shortSpan.textContent = "Map";
+    mapBtn.appendChild(fullSpan);
+    mapBtn.appendChild(shortSpan);
+    mapBtn.appendChild(document.createTextNode(flagShowMapOnReveal ? ": ON" : ": OFF"));
+    mapBtn.className = flagShowMapOnReveal ? "" : "off-state";
+    mapBtn.setAttribute("aria-pressed", flagShowMapOnReveal ? "true" : "false");
+  }
+
   function applyStudyPrefsToUI() {
     var contSel = document.getElementById("flag-continent-select");
     if (contSel) contSel.value = flagContinent;
     var modeSel = document.getElementById("flag-mode-select");
     if (modeSel) modeSel.value = flagTrainerMode;
-    var mapBtn = document.getElementById("btn-flag-map-toggle");
-    if (mapBtn) {
-      mapBtn.textContent = flagShowMapOnReveal ? "🗺️ Map on Reveal: ON" : "🗺️ Map on Reveal: OFF";
-      mapBtn.className = flagShowMapOnReveal ? "" : "off-state";
-    }
+    renderMapToggleButton();
     var styleBtn = document.getElementById("btn-map-style");
     var st = MAP_STYLES[currentMapStyleIdx] || MAP_STYLES[0];
     if (styleBtn && st) {
@@ -1910,7 +1926,7 @@
     row.classList.remove("options-open");
     if (btn) {
       btn.setAttribute("aria-expanded", "false");
-      btn.textContent = "⚙️ Options ▾";
+      btn.textContent = "⚙️ Deck & Mode ▾";
     }
     fitFlagImageToStage();
     if (flagStudyMap) {
@@ -1927,7 +1943,7 @@
     row.classList.toggle("options-open", opening);
     if (btn) {
       btn.setAttribute("aria-expanded", opening ? "true" : "false");
-      btn.textContent = opening ? "⚙️ Options ▴" : "⚙️ Options ▾";
+      btn.textContent = opening ? "⚙️ Deck & Mode ▴" : "⚙️ Deck & Mode ▾";
     }
     if (opening) dismissFlagOnboardingBubble();
     fitFlagImageToStage();
@@ -2494,11 +2510,7 @@
     flagShowMapOnReveal = !flagShowMapOnReveal;
     dismissFlagOnboardingBubble();
     saveStudyPrefs();
-    var btn = document.getElementById("btn-flag-map-toggle");
-    if (btn) {
-      btn.textContent = flagShowMapOnReveal ? "🗺️ Map on Reveal: ON" : "🗺️ Map on Reveal: OFF";
-      btn.className = flagShowMapOnReveal ? "" : "off-state";
-    }
+    renderMapToggleButton();
     if (flagTrainerMode !== "map_pin") {
       var panel = document.getElementById("flag-map-panel");
       if (flagState === "revealed" && flagShowMapOnReveal && currentFlagItem) {
