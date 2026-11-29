@@ -784,7 +784,7 @@
 
   var flagStudyMap = null;
   var mapStyleReady = false;
-  var pendingOverlayData = null;
+  var currentOverlayData = null;
   var flagUserPinCoords = null;
   var flagUserPinMarker = null;
   var flagTargetPinMarker = null;
@@ -1087,21 +1087,27 @@
       });
     }
     mapStyleReady = true;
-    if (pendingOverlayData) {
-      applyOverlayData(pendingOverlayData);
-      pendingOverlayData = null;
+    if (currentOverlayData) {
+      var bSrc = flagStudyMap.getSource("country-border-src");
+      var lSrc = flagStudyMap.getSource("guess-line-src");
+      if (bSrc) bSrc.setData(currentOverlayData.borderFc);
+      if (lSrc) lSrc.setData(currentOverlayData.lineFc);
     }
   }
 
   function applyOverlayData(data) {
+    currentOverlayData = data;
     if (!flagStudyMap || !mapStyleReady) {
-      pendingOverlayData = data;
       return;
     }
     var bSrc = flagStudyMap.getSource("country-border-src");
     var lSrc = flagStudyMap.getSource("guess-line-src");
-    if (bSrc) bSrc.setData(data.borderFc);
-    if (lSrc) lSrc.setData(data.lineFc);
+    if (!bSrc || !lSrc) {
+      setupMapOverlayLayers();
+      return;
+    }
+    bSrc.setData(data.borderFc);
+    lSrc.setData(data.lineFc);
   }
 
   function ensureFlagStudyMap() {
@@ -1147,7 +1153,7 @@
     if (btn) btn.textContent = "🎨 Style: " + st.name;
     if (flagStudyMap) {
       mapStyleReady = false;
-      flagStudyMap.setStyle(st.url);
+      flagStudyMap.setStyle(st.url, { diff: false });
     }
   };
 
