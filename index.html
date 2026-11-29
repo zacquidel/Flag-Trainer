@@ -794,7 +794,7 @@
           <span id="flag-map-status-left">📍 Click the map to place your country pin</span>
           <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
             <span id="flag-map-status-right" style="color:#38bdf8;">🟢 Green Border = Country</span>
-            <button id="btn-map-style" onclick="cycleMapStyle()" title="Switch map basemap style">🎨 Style: Voyager</button>
+            <button id="btn-map-style" onclick="cycleMapStyle()" title="Switch OpenFreeMap basemap style">🎨 Style: Liberty</button>
           </div>
         </div>
       </div>
@@ -1084,9 +1084,9 @@
   ];
 
   var MAP_STYLES = [
-    { name: "Voyager",  url: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",     fallbackUrl: "https://tiles.openfreemap.org/styles/liberty" },
-    { name: "Dark",     url: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json", fallbackUrl: "https://tiles.openfreemap.org/styles/dark" },
-    { name: "Positron", url: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",    fallbackUrl: "https://tiles.openfreemap.org/styles/positron" }
+    { name: "Liberty",  url: "https://tiles.openfreemap.org/styles/liberty",  fallbackUrl: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json" },
+    { name: "Dark",     url: "https://tiles.openfreemap.org/styles/dark",     fallbackUrl: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json" },
+    { name: "Positron", url: "https://tiles.openfreemap.org/styles/positron", fallbackUrl: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json" }
   ];
   var currentMapStyleIdx = 0;
   var mapStyleFallbackUsed = {};
