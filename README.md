@@ -19,6 +19,6 @@ python3 -m http.server 8000
 Then visit `http://localhost:8000`.
 
 ## Linear Integration
-- **Project:** [Flag Trainer (Linear)](https://linear.app/zacquidel/project/flag-trainer-29c1ec2d1f32) (workspace `zacquidel`, team `ZAC`).
+- **Project:** [Flag Trainer (Linear)](https://linear.app/zacquidel/project/flag-trainer-29c1ec2d1f32) (team `Flag Trainer` / `VEX`).
 - **In-App Reporter:** Click **Linear Tasks → ⚙ Settings** and enter your Linear Personal API Key. The key is stored **only in your browser's `localStorage`** and sent directly to `api.linear.app`—never committed to this repository.
-- **GitHub ↔ Linear Workflow:** Name branches with the Linear issue ID (e.g. `zac-6-border-cdn-fallback`) and include `Closes ZAC-6` in PR descriptions to auto-link PRs and transition issue states on merge.
+- **GitHub ↔ Linear Workflow:** Name branches with the Linear issue ID (e.g. `vex-8-flag-map-status-and-keydown-guards`) and include `Closes VEX-8` in PR descriptions to auto-link PRs and transition issue states on merge.

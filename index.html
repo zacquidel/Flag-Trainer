@@ -1821,7 +1821,7 @@
     actBtn.className = "";
 
     clearFlagMapLayers();
-    document.getElementById("flag-map-status-left").textContent = "🎯 " + currentFlagItem.name + " (" + currentFlagItem.capital + ")";
+    document.getElementById("flag-map-status-left").textContent = "";
 
     if (flagTrainerMode === "map_pin") {
       mapPanel.style.display = "flex";
@@ -1886,21 +1886,31 @@
   };
 
   window.addEventListener("keydown", function(e) {
-    var linearOverlay = document.getElementById("linear-modal-overlay");
-    if (linearOverlay && linearOverlay.classList.contains("open")) {
+    var openDialog = document.querySelector("#linear-modal-overlay.open, [role='dialog'].open");
+    if (openDialog) {
       if (e.key === "Escape") {
         e.preventDefault();
         closeLinearModal();
       }
       return;
     }
-    if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.isContentEditable)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target && (
+      e.target.tagName === "SELECT" ||
+      e.target.tagName === "INPUT" ||
+      e.target.tagName === "TEXTAREA" ||
+      e.target.isContentEditable ||
+      (e.target.closest && e.target.closest("[contenteditable='true'], [role='dialog']"))
+    )) return;
     if (e.key === "Escape" && flagIsZoomed) {
       e.preventDefault();
       resetFlagZoom();
       return;
     }
     if (e.code === "Space" || e.code === "Enter") {
+      if (e.target && e.target.closest && e.target.closest("button, a, [role='button']")) {
+        return;
+      }
       e.preventDefault();
       handleFlagMainButton();
     } else if (e.key === "h" || e.key === "H") {
@@ -2060,7 +2070,7 @@
       }
       if (!chosenTeamId) {
         for (var j = 0; j < linearState.teams.length; j++) {
-          if (linearState.teams[j].key === "ZAC") { chosenTeamId = linearState.teams[j].id; break; }
+          if (linearState.teams[j].key === "VEX") { chosenTeamId = linearState.teams[j].id; break; }
         }
       }
       if (!chosenTeamId && linearState.teams.length) chosenTeamId = linearState.teams[0].id;
