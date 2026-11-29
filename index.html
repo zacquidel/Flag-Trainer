@@ -58,10 +58,25 @@
   }
   #flag-map-onboard-bubble {
     position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%);
-    width: 300px; background: #0284c7; color: #ffffff; padding: 10px 14px; border-radius: 8px;
+    width: 300px; background: #0284c7; color: #ffffff; padding: 10px 28px 10px 14px; border-radius: 8px;
     font-size: 12px; font-weight: 600; line-height: 1.4; text-align: left;
     box-shadow: 0 10px 28px rgba(0,0,0,0.9); border: 1px solid #7dd3fc;
-    z-index: 50; display: none; pointer-events: none;
+    z-index: 50; display: none; pointer-events: auto; cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  #flag-map-onboard-bubble:hover {
+    background: #0369a1; border-color: #bae6fd;
+  }
+  #flag-map-onboard-bubble .onboard-bubble-close {
+    position: absolute; top: 6px; right: 9px; font-size: 12px; line-height: 1;
+    color: #e0f2fe; opacity: 0.85; font-weight: 700;
+  }
+  #flag-map-onboard-bubble:hover .onboard-bubble-close {
+    opacity: 1; color: #ffffff;
+  }
+  #flag-map-onboard-bubble .onboard-bubble-dismiss-note {
+    display: block; margin-top: 5px; font-size: 10.5px; font-weight: 600;
+    color: #bae6fd; opacity: 0.9;
   }
   #flag-map-onboard-bubble::before {
     content: ""; position: absolute; top: -7px; left: 50%; transform: translateX(-50%);
@@ -402,8 +417,10 @@
         <button id="btn-flag-map-toggle" onclick="toggleFlagMapOnReveal()" title="Toggle whether revealing a flag automatically displays its location and highlighted country border shape on the world map.">
           🗺️ Map on Reveal: ON
         </button>
-        <div id="flag-map-onboard-bubble">
-          💡 <b>Study Tip:</b> With <b>Map on Reveal ON</b>, revealing a flag also shows its location &amp; highlights the country's border shape on the map! Click here anytime to toggle.
+        <div id="flag-map-onboard-bubble" role="button" tabindex="0" onclick="dismissFlagOnboardingBubble(event)" onkeydown="if(event.key==='Enter'||event.key===' '||event.key==='Escape'){event.preventDefault();event.stopPropagation();dismissFlagOnboardingBubble(event);}" title="Click to dismiss study tip">
+          <span class="onboard-bubble-close" aria-hidden="true">✕</span>
+          💡 <b>Study Tip:</b> With <b>Map on Reveal ON</b>, revealing a flag also shows its location &amp; highlights the country's border shape on the map! Click the button above anytime to toggle.
+          <span class="onboard-bubble-dismiss-note">Click to dismiss</span>
         </div>
       </div>
       <div id="flag-progress-badge" style="color:#38bdf8; font-weight:700;">Card 1 / 195</div>
@@ -1557,13 +1574,15 @@
     }
   };
 
-  function dismissFlagOnboardingBubble() {
+  function dismissFlagOnboardingBubble(e) {
+    if (e && e.stopPropagation) e.stopPropagation();
     if (!flagOnboardingBubbleDismissed) {
       flagOnboardingBubbleDismissed = true;
       var b = document.getElementById("flag-map-onboard-bubble");
       if (b) b.style.display = "none";
     }
   }
+  window.dismissFlagOnboardingBubble = dismissFlagOnboardingBubble;
 
   function buildWordMaskLevel3(nameStr) {
     var words = nameStr.split(" ");
@@ -1687,6 +1706,7 @@
 
   function revealCurrentFlagCard(prefixText) {
     flagState = "revealed";
+    dismissFlagOnboardingBubble();
     var hBtn = document.getElementById("btn-flag-hint");
     if (hBtn) hBtn.disabled = true;
 
