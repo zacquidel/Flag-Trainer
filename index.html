@@ -759,10 +759,15 @@
   var flagUserPinMarker = null;
   var flagTargetPinMarker = null;
 
-  // Static Natural Earth GeoJSON index (loaded once from ./countries.geo.json)
+  // Static Natural Earth GeoJSON index (loaded from ./countries.geo.json with remote CDN fallback)
   var countryBordersByIso = {};
   var countryBordersByName = {};
   var countryBordersPromise = null;
+  var COUNTRY_BORDER_URLS = [
+    "./countries.geo.json",
+    "https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_110m_admin_0_countries.geojson",
+    "https://cdn.jsdelivr.net/gh/martynafford/natural-earth-geojson@master/110m/cultural/ne_110m_admin_0_countries.json"
+  ];
 
   var NAME_ALIASES = {
     "united states of america": "united states",
@@ -794,27 +799,46 @@
     return NAME_ALIASES[clean] || clean;
   }
 
-  function loadStaticCountryBorders() {
-    if (countryBordersPromise) return countryBordersPromise;
-    countryBordersPromise = fetch("./countries.geo.json")
+  function fetchCountryBordersFromUrls(urls, idx) {
+    if (idx >= urls.length) return Promise.resolve(null);
+    return fetch(urls[idx])
       .then(function(r) {
-        if (!r.ok) throw new Error("countries.geo.json not found");
+        if (!r.ok) throw new Error("Border fetch failed (" + r.status + ")");
         return r.json();
       })
+      .then(function(fc) {
+        if (!fc || !Array.isArray(fc.features) || fc.features.length === 0) {
+          throw new Error("Invalid GeoJSON FeatureCollection");
+        }
+        return fc;
+      })
+      .catch(function() {
+        return fetchCountryBordersFromUrls(urls, idx + 1);
+      });
+  }
+
+  function loadStaticCountryBorders() {
+    if (countryBordersPromise) return countryBordersPromise;
+    // Skip relative fetch under file:// where browsers block local fetch via CORS
+    var startIdx = (typeof window !== "undefined" && window.location && window.location.protocol === "file:") ? 1 : 0;
+    countryBordersPromise = fetchCountryBordersFromUrls(COUNTRY_BORDER_URLS, startIdx)
       .then(function(fc) {
         if (!fc || !Array.isArray(fc.features)) return;
         for (var i = 0; i < fc.features.length; i++) {
           var feat = fc.features[i];
           if (!feat || !feat.geometry) continue;
           var props = feat.properties || {};
-          var isoCandidates = [props.ISO_A2_EH, props.ISO_A2, props.iso_a2_eh, props.iso_a2, props.POSTAL];
+          var isoCandidates = [props.ISO_A2_EH, props.ISO_A2, props.iso_a2_eh, props.iso_a2];
           for (var c = 0; c < isoCandidates.length; c++) {
             var code = String(isoCandidates[c] || "").toLowerCase().trim();
-            if (code.length === 2 && code !== "-99" && !countryBordersByIso[code]) {
-              countryBordersByIso[code] = feat.geometry;
+            if (code.length === 2 && code !== "-99") {
+              if (!countryBordersByIso[code]) {
+                countryBordersByIso[code] = feat.geometry;
+              }
+              break;
             }
           }
-          var nameCandidates = [props.ADMIN, props.NAME, props.NAME_LONG, props.SOVEREIGNT, props.name];
+          var nameCandidates = [props.ADMIN, props.NAME, props.NAME_LONG, props.name];
           for (var n = 0; n < nameCandidates.length; n++) {
             var nm = normalizeCountryName(nameCandidates[n]);
             if (nm && !countryBordersByName[nm]) {
@@ -824,7 +848,7 @@
         }
       })
       .catch(function() {
-        // Gracefully continue without polygon borders if countries.geo.json is missing
+        // Gracefully continue without polygon borders if all sources are unavailable
       });
     return countryBordersPromise;
   }
@@ -962,12 +986,19 @@
     return shuffleArrayInPlace(pool);
   }
 
+  var localFlagsUnavailable = false;
+  var precachedFlagUrls = {};
+
   function getLocalFlagUrl(iso2) {
     return "./flags/" + encodeURIComponent(iso2) + ".svg";
   }
 
   function getFallbackFlagUrl(iso2) {
     return "https://flagcdn.com/" + encodeURIComponent(iso2) + ".svg";
+  }
+
+  function getPreferredFlagUrl(iso2) {
+    return localFlagsUnavailable ? getFallbackFlagUrl(iso2) : getLocalFlagUrl(iso2);
   }
 
   function updateFlagProgressBadge() {
@@ -1178,8 +1209,23 @@
       var nextIdx = (flagCursor < flagDeck.length) ? flagCursor : 0;
       var nextItem = flagDeck[nextIdx];
       if (nextItem) {
+        var targetUrl = getPreferredFlagUrl(nextItem.iso2);
+        if (precachedFlagUrls[targetUrl]) return;
+        precachedFlagUrls[targetUrl] = true;
         var preImg = new Image();
-        preImg.src = getLocalFlagUrl(nextItem.iso2);
+        var triedPreFallback = localFlagsUnavailable;
+        preImg.onerror = function() {
+          if (!triedPreFallback) {
+            triedPreFallback = true;
+            localFlagsUnavailable = true;
+            var fallbackUrl = getFallbackFlagUrl(nextItem.iso2);
+            if (!precachedFlagUrls[fallbackUrl]) {
+              precachedFlagUrls[fallbackUrl] = true;
+              preImg.src = fallbackUrl;
+            }
+          }
+        };
+        preImg.src = targetUrl;
       }
     }
   }
@@ -1503,7 +1549,8 @@
     loadMsg.style.display = "block";
     loadMsg.textContent = "⏳ Loading Flag...";
 
-    var triedFallback = false;
+    var cardIso2 = currentFlagItem.iso2;
+    var triedFallback = localFlagsUnavailable;
     imgEl.onload = function() {
       loadMsg.style.display = "none";
       imgEl.style.display = "block";
@@ -1511,12 +1558,14 @@
     imgEl.onerror = function() {
       if (!triedFallback) {
         triedFallback = true;
-        imgEl.src = getFallbackFlagUrl(currentFlagItem.iso2);
+        localFlagsUnavailable = true;
+        imgEl.src = getFallbackFlagUrl(cardIso2);
+        precacheNextFlagImage();
       } else {
         loadMsg.textContent = "⚠️ Could not load flag SVG.";
       }
     };
-    imgEl.src = getLocalFlagUrl(currentFlagItem.iso2);
+    imgEl.src = getPreferredFlagUrl(cardIso2);
 
     setupMultipleChoiceOptions(currentFlagItem);
 
