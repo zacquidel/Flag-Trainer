@@ -8,6 +8,7 @@ Interactive single-file web app for learning all 195 national flags with spaced 
 - **Interactive Map:** OpenFreeMap (Liberty, Dark, Positron) via MapLibre GL with country border highlighting on reveal.
 - **Keyboard Shortcuts:** `Space`/`Enter` (Reveal / Next), `H` (Progressive Hint), `R` (Study Again), `1–4` (Multiple Choice).
 - **In-App Linear Task Tracker:** Click **Linear Tasks** in the header to report bugs, create issues with auto-attached study context, and update issue statuses directly in Linear.
+- **Commercial-Safe Local Assets:** All 195 official flag SVGs (`flags/*.svg`, MIT `flag-icons` v7.6.0, SVGO-optimized) and 195 country border polygons (`countries.geo.json`, Public Domain Natural Earth) are bundled locally—see [LICENSES.md](LICENSES.md).
 
 ## Running Locally
 Open `index.html` directly in a browser, or serve locally:
