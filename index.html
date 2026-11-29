@@ -85,28 +85,30 @@
     width: auto; height: auto; max-width: 100%; max-height: 100%;
     object-fit: contain; border-radius: 4px;
     filter: drop-shadow(0 8px 20px rgba(0,0,0,0.65));
-    transform-origin: left center;
+    transform-origin: center center;
     transform: scale(1);
     transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
     cursor: zoom-in; user-select: none; position: relative; z-index: 2;
+  }
+  .flag-stage.map-open #flag-img {
+    transform-origin: left center;
   }
   #flag-img.is-zoomed {
     transform: scale(1.4);
     filter: drop-shadow(0 16px 36px rgba(0,0,0,0.88));
     cursor: zoom-out;
+    z-index: 10;
   }
   #flag-zoom-hint {
     position: absolute; right: 8px; bottom: 6px;
-    font-size: 10px; font-weight: 600; color: #94a3b8;
-    background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(71, 85, 105, 0.55);
+    font-size: 10px; font-weight: 600; color: #e2e8f0;
+    background: rgba(15, 23, 42, 0.84); border: 1px solid rgba(71, 85, 105, 0.75);
     padding: 2px 7px; border-radius: 999px;
-    pointer-events: none; opacity: 0.7; z-index: 1;
+    pointer-events: none; opacity: 0.82; z-index: 5;
     transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   }
-  .flag-stage:hover #flag-zoom-hint { opacity: 1; color: #cbd5e1; }
-  .flag-stage.flag-zoomed #flag-zoom-hint {
-    opacity: 1; color: #38bdf8; border-color: rgba(56, 189, 248, 0.6);
-  }
+  .flag-stage:hover #flag-zoom-hint { opacity: 1; color: #f8fafc; border-color: rgba(56, 189, 248, 0.6); }
+  .flag-stage.flag-zoomed #flag-zoom-hint { opacity: 0; }
   #flag-loading {
     color: #94a3b8; font-size: 14px; font-weight: 600; position: absolute; padding: 12px;
   }
@@ -215,6 +217,7 @@
     .flag-card { padding: 16px; }
     .flag-work-area { flex-direction: column; }
     .flag-stage { height: 210px; }
+    .flag-stage.map-open #flag-img { transform-origin: center center; }
     #flag-map-panel { height: 260px; }
     #flag-mc-grid { grid-template-columns: 1fr; }
     .flag-action-row { flex-wrap: wrap; }
@@ -1263,7 +1266,11 @@
   function fitFlagImageToStage() {
     var stage = document.getElementById("flag-stage");
     var imgEl = document.getElementById("flag-img");
-    if (!stage || !imgEl || imgEl.style.display === "none") return;
+    if (!stage) return;
+    var mapPanel = document.getElementById("flag-map-panel");
+    var mapVisible = !!(mapPanel && mapPanel.style.display !== "none" && window.getComputedStyle(mapPanel).display !== "none");
+    stage.classList.toggle("map-open", mapVisible);
+    if (!imgEl || imgEl.style.display === "none") return;
     var natW = imgEl.naturalWidth;
     var natH = imgEl.naturalHeight;
     if (!natW || !natH) return;
@@ -1415,6 +1422,7 @@
         renderCountryOnStudyMap(currentFlagItem, null, null);
       } else {
         panel.style.display = "none";
+        fitFlagImageToStage();
       }
     }
   };
