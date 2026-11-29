@@ -29,11 +29,11 @@
     display: flex; justify-content: space-between; align-items: center;
     border-bottom: 1px solid #334155; padding-bottom: 12px; flex-wrap: wrap; gap: 10px;
   }
-  .flag-header-bar h1 { margin: 0; font-size: 20px; color: #38bdf8; letter-spacing: 0.5px; }
-  .header-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .flag-header-bar h1 { margin: 0; font-size: 18px; color: #38bdf8; letter-spacing: 0.4px; }
+  .header-right { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .stat-badge {
     font-size: 12px; background: #1e293b; border: 1px solid #334155;
-    padding: 4px 9px; border-radius: 6px; font-weight: 700; white-space: nowrap;
+    padding: 4px 8px; border-radius: 6px; font-weight: 700; white-space: nowrap;
   }
   #flag-streak-badge { color: #4ade80; }
   #flag-best-streak-badge { color: #facc15; }
@@ -279,6 +279,109 @@
   }
   #flag-toast .toast-close:hover { color: #ffffff; }
 
+  /* End-of-Deck Completion Summary */
+  .flag-card.is-deck-complete .flag-work-area,
+  .flag-card.is-deck-complete #flag-hints-drawer,
+  .flag-card.is-deck-complete #flag-mc-grid,
+  .flag-card.is-deck-complete .flag-answer-box,
+  .flag-card.is-deck-complete .flag-action-row {
+    display: none !important;
+  }
+  #flag-summary-panel {
+    display: none; flex-direction: column; gap: 16px;
+    background: rgba(15, 23, 42, 0.55); border: 1px solid #334155;
+    border-radius: 14px; padding: 22px 24px;
+  }
+  .flag-card.is-deck-complete #flag-summary-panel {
+    display: flex;
+  }
+  .summary-header {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .summary-header h2 {
+    margin: 0; font-size: 24px; font-weight: 800; color: #facc15; letter-spacing: 0.3px;
+  }
+  #summary-subtitle {
+    font-size: 13px; font-weight: 600; color: #94a3b8;
+  }
+  .summary-stats-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+  }
+  .summary-stat-card {
+    background: #1e293b; border: 1px solid #334155; border-radius: 12px;
+    padding: 14px 12px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .summary-stat-label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+    color: #94a3b8;
+  }
+  .summary-stat-value {
+    font-size: 26px; font-weight: 800; line-height: 1.15; color: #f8fafc;
+  }
+  #summary-cards-val { color: #38bdf8; }
+  #summary-accuracy-val { color: #4ade80; }
+  #summary-streak-val { color: #facc15; }
+  .summary-stat-sub {
+    font-size: 11.5px; font-weight: 600; color: #cbd5e1;
+  }
+  .summary-missed-box {
+    background: #1e293b; border: 1px solid #334155; border-radius: 12px;
+    padding: 12px 14px; text-align: left; display: flex; flex-direction: column; gap: 10px;
+  }
+  #summary-missed-title {
+    font-size: 12px; font-weight: 700; color: #cbd5e1;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  #summary-missed-list {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    max-height: 152px; overflow-y: auto; align-items: center;
+  }
+  .summary-missed-chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: #0f172a; border: 1px solid rgba(248, 113, 113, 0.45);
+    border-radius: 8px; padding: 5px 10px; color: #f8fafc;
+    font-size: 12.5px; font-weight: 600; text-decoration: none;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .summary-missed-chip:hover {
+    border-color: #38bdf8; background: #172554;
+  }
+  .summary-missed-flag {
+    width: 24px; height: 16px; object-fit: cover; border-radius: 2px;
+    border: 1px solid rgba(148, 163, 184, 0.35); flex-shrink: 0;
+  }
+  .summary-miss-count {
+    font-size: 10.5px; font-weight: 800; color: #fca5a5;
+    background: rgba(220, 38, 38, 0.25); border-radius: 999px; padding: 1px 6px;
+  }
+  .summary-clean-sweep {
+    font-size: 13px; font-weight: 600; color: #86efac;
+    background: rgba(22, 163, 74, 0.14); border: 1px solid rgba(74, 222, 128, 0.35);
+    border-radius: 8px; padding: 10px 12px; width: 100%; text-align: center;
+  }
+  .summary-actions {
+    display: flex; gap: 10px; align-items: stretch; width: 100%;
+  }
+  #btn-summary-review-missed {
+    background: #dc2626; color: #ffffff; border: 1px solid #f87171;
+    padding: 0 20px; min-height: 52px; font-size: 15px; font-weight: 800; border-radius: 12px;
+    cursor: pointer; white-space: nowrap; transition: background 0.15s ease, transform 0.1s ease;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  #btn-summary-review-missed:hover:not(:disabled) { background: #b91c1c; transform: translateY(-1px); }
+  #btn-summary-review-missed:disabled {
+    background: #1e293b; color: #64748b; border-color: #334155; cursor: not-allowed;
+  }
+  #btn-summary-new-run {
+    flex: 1; padding: 0 22px; min-height: 52px; font-size: 16px; font-weight: 800;
+    border: none; border-radius: 12px; cursor: pointer;
+    background: #22c55e; color: #ffffff;
+    box-shadow: 0 6px 20px rgba(34, 197, 94, 0.35);
+    transition: background 0.15s ease, transform 0.1s ease;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  #btn-summary-new-run:hover { background: #16a34a; transform: translateY(-1px); }
+
   @media (max-width: 760px) {
     .flag-card { padding: 16px; }
     .flag-work-area { flex-direction: column; }
@@ -290,6 +393,10 @@
     .flag-action-row { flex-wrap: wrap; }
     #btn-flag-hint, #btn-flag-again { flex: 1; }
     #btn-flag-action { width: 100%; }
+    #flag-summary-panel { padding: 16px; }
+    .summary-stats-grid { grid-template-columns: 1fr; }
+    .summary-actions { flex-direction: column; }
+    #btn-summary-review-missed, #btn-summary-new-run { width: 100%; }
   }
 
   /* Linear Task Tracking UI */
@@ -522,6 +629,41 @@
       <button id="btn-flag-hint" onclick="triggerProgressiveFlagHint()" title="Reveal progressive clues: 1. Sub-Region, 2. Capital City, 3. First Letter, 4. Partial Spelling (Shortcut: H)">💡 Hint 0/4 (H)</button>
       <button id="btn-flag-again" onclick="gradeFlagCard(false)" title="Re-insert this flag 4 cards deeper into your study deck and save to My Missed Flags (Shortcut: R)">🔴 Study Again (R)</button>
       <button id="btn-flag-action" onclick="handleFlagMainButton()">👁️ Reveal Nation (Space)</button>
+    </div>
+
+    <div id="flag-summary-panel" aria-live="polite">
+      <div class="summary-header">
+        <h2 id="summary-title">🏁 Deck Complete!</h2>
+        <div id="summary-subtitle"></div>
+      </div>
+
+      <div class="summary-stats-grid">
+        <div class="summary-stat-card">
+          <div class="summary-stat-label">Cards Reviewed</div>
+          <div class="summary-stat-value" id="summary-cards-val">0</div>
+          <div class="summary-stat-sub" id="summary-cards-sub"></div>
+        </div>
+        <div class="summary-stat-card">
+          <div class="summary-stat-label">Run Accuracy</div>
+          <div class="summary-stat-value" id="summary-accuracy-val">—</div>
+          <div class="summary-stat-sub" id="summary-accuracy-sub"></div>
+        </div>
+        <div class="summary-stat-card">
+          <div class="summary-stat-label">Best Streak</div>
+          <div class="summary-stat-value" id="summary-streak-val">0</div>
+          <div class="summary-stat-sub" id="summary-streak-sub"></div>
+        </div>
+      </div>
+
+      <div class="summary-missed-box">
+        <div id="summary-missed-title">Missed Flags from This Run (0)</div>
+        <div id="summary-missed-list"></div>
+      </div>
+
+      <div class="summary-actions">
+        <button id="btn-summary-review-missed" type="button" onclick="reviewMissedFromSummary()">🔴 Review Missed Flags</button>
+        <button id="btn-summary-new-run" type="button" onclick="startNewRunFromSummary()">🔄 Start New Run (Space)</button>
+      </div>
     </div>
 
     <div class="shortcuts-footer">
@@ -868,6 +1010,15 @@
   var flagTotalAnswered = 0;
   var flagSessionCorrect = 0;
   var flagSessionAnswered = 0;
+  var runInitialDeckSize = 0;
+  var runCorrectCount = 0;
+  var runAnsweredCount = 0;
+  var runStreak = 0;
+  var runBestStreak = 0;
+  var runHitNewAllTimeBest = false;
+  var runMissedOrder = [];
+  var runMissedByName = {};
+  var isReviewingRunMisses = false;
   var currentFlagItem = null;
   var currentHintLevel = 0;
   var flagShowMapOnReveal = true;
@@ -1186,17 +1337,44 @@
     }
   }
 
+  function findFlagItemByName(name) {
+    if (currentFlagItem && currentFlagItem.name === name) return currentFlagItem;
+    for (var i = 0; i < RAW_FLAG_NATIONS.length; i++) {
+      if (RAW_FLAG_NATIONS[i][0] === name) return rowToFlagItem(RAW_FLAG_NATIONS[i]);
+    }
+    return null;
+  }
+
+  function resetRunStats(deckSize, reviewMode) {
+    runInitialDeckSize = deckSize || 0;
+    runCorrectCount = 0;
+    runAnsweredCount = 0;
+    runStreak = 0;
+    runBestStreak = 0;
+    runHitNewAllTimeBest = false;
+    runMissedOrder = [];
+    runMissedByName = {};
+    isReviewingRunMisses = Boolean(reviewMode);
+  }
+
   function recordFlagOutcome(nationName, isMastered) {
     var mapObj = getMissedFlagsMap();
     flagTotalAnswered++;
     flagSessionAnswered++;
+    runAnsweredCount++;
     if (isMastered) {
       flagStreak++;
+      runStreak++;
+      if (runStreak > runBestStreak) {
+        runBestStreak = runStreak;
+      }
       if (flagStreak > flagBestStreak) {
         flagBestStreak = flagStreak;
+        runHitNewAllTimeBest = true;
       }
       flagTotalCorrect++;
       flagSessionCorrect++;
+      runCorrectCount++;
       if (mapObj[nationName]) {
         mapObj[nationName]--;
         if (mapObj[nationName] <= 0) delete mapObj[nationName];
@@ -1204,6 +1382,16 @@
       }
     } else {
       flagStreak = 0;
+      runStreak = 0;
+      if (!runMissedByName[nationName]) {
+        var missedItem = findFlagItemByName(nationName);
+        if (missedItem) {
+          runMissedByName[nationName] = { item: missedItem, count: 1 };
+          runMissedOrder.push(nationName);
+        }
+      } else {
+        runMissedByName[nationName].count++;
+      }
       mapObj[nationName] = (Number(mapObj[nationName]) || 0) + 1;
       saveMissedFlagsMap(mapObj);
     }
@@ -1347,7 +1535,8 @@
   function updateFlagProgressBadge() {
     var badge = document.getElementById("flag-progress-badge");
     if (!badge) return;
-    badge.textContent = "Card " + flagCursor + " / " + flagDeck.length;
+    var prefix = isReviewingRunMisses ? "Review Missed · " : "";
+    badge.textContent = prefix + "Card " + flagCursor + " / " + flagDeck.length;
   }
 
   function createDotElement(className) {
@@ -2232,14 +2421,205 @@
     loadNextFlagCard();
   };
 
+  function hideDeckCompletionSummary() {
+    var card = document.querySelector(".flag-card");
+    if (card) card.classList.remove("is-deck-complete");
+  }
+
+  function showDeckCompletionSummary() {
+    flagState = "complete";
+    currentFlagItem = null;
+    resetFlagZoom();
+    clearFlagMapLayers();
+    var mapPanel = document.getElementById("flag-map-panel");
+    if (mapPanel) mapPanel.style.display = "none";
+
+    var card = document.querySelector(".flag-card");
+    if (card) card.classList.add("is-deck-complete");
+
+    var badge = document.getElementById("flag-progress-badge");
+    if (badge) {
+      badge.textContent = "✅ Complete (" + flagSeenCount + " / " + flagDeck.length + ")";
+    }
+
+    var contSel = document.getElementById("flag-continent-select");
+    var modeSel = document.getElementById("flag-mode-select");
+    var deckLabel = isReviewingRunMisses
+      ? ("🔴 Missed Flags Review (" + runInitialDeckSize + ")")
+      : (contSel && contSel.selectedIndex >= 0 ? contSel.options[contSel.selectedIndex].text : flagContinent);
+    var modeLabel = modeSel && modeSel.selectedIndex >= 0 ? modeSel.options[modeSel.selectedIndex].text : flagTrainerMode;
+
+    var titleEl = document.getElementById("summary-title");
+    if (titleEl) {
+      titleEl.textContent = isReviewingRunMisses ? "🎯 Missed Flags Review Complete!" : "🏁 Deck Complete!";
+    }
+    var subEl = document.getElementById("summary-subtitle");
+    if (subEl) subEl.textContent = deckLabel + "  ·  " + modeLabel;
+
+    var cardsVal = document.getElementById("summary-cards-val");
+    var cardsSub = document.getElementById("summary-cards-sub");
+    if (cardsVal) cardsVal.textContent = String(flagSeenCount);
+    if (cardsSub) {
+      var retries = Math.max(0, flagSeenCount - runInitialDeckSize);
+      if (retries > 0) {
+        cardsSub.textContent = runInitialDeckSize + " unique + " + retries + (retries === 1 ? " retry" : " retries");
+      } else {
+        cardsSub.textContent = runInitialDeckSize + (runInitialDeckSize === 1 ? " flag in deck" : " flags in deck");
+      }
+    }
+
+    var accVal = document.getElementById("summary-accuracy-val");
+    var accSub = document.getElementById("summary-accuracy-sub");
+    if (runAnsweredCount > 0) {
+      var runPct = Math.round((runCorrectCount / runAnsweredCount) * 100);
+      if (accVal) accVal.textContent = runPct + "%";
+      if (accSub) accSub.textContent = runCorrectCount + " / " + runAnsweredCount + " correct";
+    } else {
+      if (accVal) accVal.textContent = "—";
+      if (accSub) accSub.textContent = "Self-review mode";
+    }
+
+    var streakVal = document.getElementById("summary-streak-val");
+    var streakSub = document.getElementById("summary-streak-sub");
+    if (runAnsweredCount > 0) {
+      if (streakVal) streakVal.textContent = "🔥 " + runBestStreak;
+      if (streakSub) {
+        streakSub.textContent = runHitNewAllTimeBest
+          ? ("🏆 New All-Time Best! (" + flagBestStreak + ")")
+          : ("All-Time Best: " + flagBestStreak);
+      }
+    } else {
+      if (streakVal) streakVal.textContent = "—";
+      if (streakSub) streakSub.textContent = "All-Time Best: " + flagBestStreak;
+    }
+
+    var missedTitle = document.getElementById("summary-missed-title");
+    if (missedTitle) {
+      missedTitle.textContent = "Missed Flags from This Run (" + runMissedOrder.length + ")";
+    }
+    var missedList = document.getElementById("summary-missed-list");
+    if (missedList) {
+      missedList.textContent = "";
+      if (runMissedOrder.length > 0) {
+        for (var i = 0; i < runMissedOrder.length; i++) {
+          var entry = runMissedByName[runMissedOrder[i]];
+          if (!entry || !entry.item) continue;
+          (function(item, count) {
+            var chip = document.createElement("a");
+            chip.className = "summary-missed-chip";
+            chip.href = getFlagWikipediaUrl(item);
+            chip.target = "_blank";
+            chip.rel = "noopener noreferrer";
+            chip.title = "Read about the flag of " + item.name + " on Wikipedia";
+
+            var img = document.createElement("img");
+            img.className = "summary-missed-flag";
+            img.alt = item.name + " flag";
+            var triedThumbFallback = localFlagsUnavailable;
+            img.onerror = function() {
+              if (!triedThumbFallback) {
+                triedThumbFallback = true;
+                localFlagsUnavailable = true;
+                img.src = getFallbackFlagUrl(item.iso2);
+              } else {
+                img.style.display = "none";
+              }
+            };
+            img.src = getPreferredFlagUrl(item.iso2);
+            chip.appendChild(img);
+
+            var nameSpan = document.createElement("span");
+            nameSpan.textContent = item.name;
+            chip.appendChild(nameSpan);
+
+            if (count > 1) {
+              var badgeSpan = document.createElement("span");
+              badgeSpan.className = "summary-miss-count";
+              badgeSpan.textContent = "×" + count;
+              chip.appendChild(badgeSpan);
+            }
+            missedList.appendChild(chip);
+          })(entry.item, entry.count);
+        }
+      } else {
+        var cleanDiv = document.createElement("div");
+        cleanDiv.className = "summary-clean-sweep";
+        cleanDiv.textContent = runAnsweredCount > 0
+          ? "🎉 Clean sweep! You didn't miss a single flag in this run."
+          : "✨ Deck sweep complete! Try Smart Study, Multiple Choice, or Map Pinning to track accuracy & missed flags.";
+        missedList.appendChild(cleanDiv);
+      }
+    }
+
+    var reviewBtn = document.getElementById("btn-summary-review-missed");
+    if (reviewBtn) {
+      var savedMissedCount = getMissedFlagsCount();
+      if (runMissedOrder.length > 0) {
+        reviewBtn.disabled = false;
+        reviewBtn.textContent = "🔴 Review Missed Flags (" + runMissedOrder.length + ")";
+        reviewBtn.title = "Practice the " + runMissedOrder.length + " flag(s) missed in this run";
+      } else if (savedMissedCount > 0) {
+        reviewBtn.disabled = false;
+        reviewBtn.textContent = "🔴 Review Saved Weakest Flags (" + savedMissedCount + ")";
+        reviewBtn.title = "Switch to your saved My Missed / Weakest Flags deck";
+      } else {
+        reviewBtn.disabled = true;
+        reviewBtn.textContent = "✅ No Missed Flags to Review";
+        reviewBtn.title = "No missed flags recorded yet";
+      }
+    }
+  }
+
+  function startCustomMissedRun(missedItems) {
+    if (!missedItems || missedItems.length === 0) {
+      startFlagTrainerRun(flagTrainerMode);
+      return;
+    }
+    hideFlagToast();
+    hideDeckCompletionSummary();
+    updateWeakestDropdownCount();
+    flagDeck = shuffleArrayInPlace(missedItems.slice(0));
+    flagCursor = 0;
+    flagSeenCount = 0;
+    resetRunStats(flagDeck.length, true);
+    loadNextFlagCard();
+  }
+
+  window.reviewMissedFromSummary = function() {
+    if (runMissedOrder.length > 0) {
+      var items = [];
+      for (var i = 0; i < runMissedOrder.length; i++) {
+        var entry = runMissedByName[runMissedOrder[i]];
+        if (entry && entry.item) items.push(entry.item);
+      }
+      startCustomMissedRun(items);
+      return;
+    }
+    if (getMissedFlagsCount() > 0) {
+      var contSel = document.getElementById("flag-continent-select");
+      if (contSel) contSel.value = "Weakest";
+      changeFlagContinent("Weakest");
+    }
+  };
+
+  window.startNewRunFromSummary = function() {
+    startFlagTrainerRun(flagTrainerMode);
+  };
+
   function loadNextFlagCard() {
     if (flagSeenCount >= 1) {
       dismissFlagOnboardingBubble();
     }
+    if (flagDeck.length > 0 && flagCursor >= flagDeck.length && flagSeenCount > 0) {
+      showDeckCompletionSummary();
+      return;
+    }
     if (flagCursor >= flagDeck.length) {
       flagDeck = buildShuffledFlagDeck();
       flagCursor = 0;
+      resetRunStats(flagDeck.length, false);
     }
+    hideDeckCompletionSummary();
     currentFlagItem = flagDeck[flagCursor];
     flagCursor++;
     flagSeenCount++;
@@ -2342,10 +2722,13 @@
         dismissFlagOnboardingBubble();
         loadNextFlagCard();
       }
+    } else if (flagState === "complete") {
+      startNewRunFromSummary();
     }
   };
 
   window.startFlagTrainerRun = function(modeVal) {
+    hideDeckCompletionSummary();
     updateWeakestDropdownCount();
     flagTrainerMode = modeVal || document.getElementById("flag-mode-select").value;
     var contSel = document.getElementById("flag-continent-select");
@@ -2357,6 +2740,7 @@
     }
     flagCursor = 0;
     flagSeenCount = 0;
+    resetRunStats(flagDeck.length, false);
     loadNextFlagCard();
   };
 
