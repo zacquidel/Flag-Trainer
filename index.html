@@ -1083,6 +1083,7 @@
     if (!flagStudyMap.getSource("country-border-src")) {
       flagStudyMap.addSource("country-border-src", {
         type: "geojson",
+        tolerance: 0,
         data: { type: "FeatureCollection", features: [] }
       });
       flagStudyMap.addLayer({
@@ -1101,6 +1102,25 @@
         paint: {
           "line-color": ["coalesce", ["get", "color"], "#22c55e"],
           "line-width": 3
+        }
+      }, beforeLabelId);
+    }
+    if (!flagStudyMap.getSource("country-focus-point-src")) {
+      flagStudyMap.addSource("country-focus-point-src", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] }
+      });
+      flagStudyMap.addLayer({
+        id: "country-focus-ring-layer",
+        type: "circle",
+        source: "country-focus-point-src",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, 10, 5, 13, 9, 15],
+          "circle-color": ["coalesce", ["get", "color"], "#22c55e"],
+          "circle-opacity": 0,
+          "circle-stroke-color": ["coalesce", ["get", "color"], "#22c55e"],
+          "circle-stroke-width": 2.5,
+          "circle-stroke-opacity": 0
         }
       }, beforeLabelId);
     }
@@ -1123,9 +1143,34 @@
     mapStyleReady = true;
     if (currentOverlayData) {
       var bSrc = flagStudyMap.getSource("country-border-src");
+      var fSrc = flagStudyMap.getSource("country-focus-point-src");
       var lSrc = flagStudyMap.getSource("guess-line-src");
       if (bSrc) bSrc.setData(currentOverlayData.borderFc);
+      if (fSrc) fSrc.setData(currentOverlayData.focusFc || { type: "FeatureCollection", features: [] });
       if (lSrc) lSrc.setData(currentOverlayData.lineFc);
+      applyFocusRingPaint(currentOverlayData.focusRingFade || null);
+    }
+  }
+
+  function applyFocusRingPaint(fadeRange) {
+    if (!flagStudyMap || !flagStudyMap.getLayer("country-focus-ring-layer")) return;
+    if (!fadeRange) {
+      flagStudyMap.setPaintProperty("country-focus-ring-layer", "circle-opacity", 0);
+      flagStudyMap.setPaintProperty("country-focus-ring-layer", "circle-stroke-opacity", 0);
+    } else if (fadeRange.always) {
+      flagStudyMap.setPaintProperty("country-focus-ring-layer", "circle-opacity", 0.22);
+      flagStudyMap.setPaintProperty("country-focus-ring-layer", "circle-stroke-opacity", 0.95);
+    } else {
+      flagStudyMap.setPaintProperty("country-focus-ring-layer", "circle-opacity", [
+        "interpolate", ["linear"], ["zoom"],
+        fadeRange.zFull, 0.22,
+        fadeRange.zZero, 0
+      ]);
+      flagStudyMap.setPaintProperty("country-focus-ring-layer", "circle-stroke-opacity", [
+        "interpolate", ["linear"], ["zoom"],
+        fadeRange.zFull, 0.95,
+        fadeRange.zZero, 0
+      ]);
     }
   }
 
@@ -1135,13 +1180,16 @@
       return;
     }
     var bSrc = flagStudyMap.getSource("country-border-src");
+    var fSrc = flagStudyMap.getSource("country-focus-point-src");
     var lSrc = flagStudyMap.getSource("guess-line-src");
-    if (!bSrc || !lSrc) {
+    if (!bSrc || !fSrc || !lSrc) {
       setupMapOverlayLayers();
       return;
     }
     bSrc.setData(data.borderFc);
+    fSrc.setData(data.focusFc || { type: "FeatureCollection", features: [] });
     lSrc.setData(data.lineFc);
+    applyFocusRingPaint(data.focusRingFade || null);
   }
 
   function ensureFlagStudyMap() {
@@ -1198,6 +1246,8 @@
     }
     applyOverlayData({
       borderFc: { type: "FeatureCollection", features: [] },
+      focusFc: { type: "FeatureCollection", features: [] },
+      focusRingFade: null,
       lineFc: { type: "FeatureCollection", features: [] }
     });
   }
@@ -1372,6 +1422,45 @@
     return 5.2;
   }
 
+  function getLargestPolygonSpanDeg(geojson, item) {
+    if (!geojson || !geojson.coordinates) return 0;
+    var refLng = item ? item.lng : 0;
+    var refLat = item ? item.lat : 0;
+    var cosLat = Math.max(0.2, Math.cos(refLat * Math.PI / 180));
+    function bboxSpan(bbox) {
+      if (!bbox) return 0;
+      var dLng = (bbox[1][0] - bbox[0][0]) * cosLat;
+      var dLat = bbox[1][1] - bbox[0][1];
+      return Math.max(dLng, dLat);
+    }
+    if (geojson.type === "Polygon") {
+      return bboxSpan(getAntimeridianSafeBbox(geojson.coordinates, refLng));
+    }
+    if (geojson.type === "MultiPolygon") {
+      var maxSpan = 0;
+      for (var p = 0; p < geojson.coordinates.length; p++) {
+        var s = bboxSpan(getAntimeridianSafeBbox(geojson.coordinates[p], refLng));
+        if (s > maxSpan) maxSpan = s;
+      }
+      return maxSpan;
+    }
+    return bboxSpan(getAntimeridianSafeBbox(geojson.coordinates, refLng));
+  }
+
+  function getFocusRingFadeRange(geojson, item) {
+    var spanDeg = getLargestPolygonSpanDeg(geojson, item);
+    if (!spanDeg || spanDeg <= 0) {
+      return { always: true };
+    }
+    var zThreshold = Math.log(28 / (Math.max(0.015, spanDeg) * 1.4222)) / Math.LN2;
+    if (zThreshold <= 0.3) {
+      return null;
+    }
+    var zFull = Math.max(0, Number((zThreshold - 0.7).toFixed(2)));
+    var zZero = Number((zFull + 1.2).toFixed(2));
+    return { always: false, zFull: zFull, zZero: zZero };
+  }
+
   function isTinyGeoJsonBbox(geojson) {
     var bbox = geojson && geojson.coordinates ? getAntimeridianSafeBbox(geojson.coordinates, 0) : null;
     if (!bbox) return true;
@@ -1523,8 +1612,22 @@
           properties: { color: borderColor }
         });
       }
+      var focusRingFade = getFocusRingFadeRange(geojson, item);
+      var focusFc = { type: "FeatureCollection", features: [] };
+      if (focusRingFade) {
+        focusFc.features.push({
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [item.lng, item.lat] },
+          properties: { color: borderColor }
+        });
+      }
 
-      applyOverlayData({ borderFc: borderFc, lineFc: lineFc });
+      applyOverlayData({
+        borderFc: borderFc,
+        focusFc: focusFc,
+        focusRingFade: focusRingFade,
+        lineFc: lineFc
+      });
 
       setTimeout(function() {
         flagStudyMap.resize();
