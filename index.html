@@ -12,7 +12,7 @@
   * { box-sizing: border-box; }
   html, body {
     width: 100%; min-height: 100%; margin: 0; padding: 0;
-    overflow-x: hidden;
+    overflow-x: clip;
     background: radial-gradient(circle at center, #0f172a 0%, #090d16 100%);
     font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
     color: #f8fafc;
@@ -437,18 +437,18 @@
     .flag-card {
       border: none; border-radius: 0; box-shadow: none; width: 100%;
       min-height: 100vh; min-height: 100dvh;
-      padding: calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));
-      gap: 9px;
+      padding: calc(8px + env(safe-area-inset-top)) 12px 0;
+      gap: 7px;
     }
 
     /* Compact Mobile Header: Title + Clear on Row 1, full-width 3-stat strip on Row 2 */
     .flag-header-bar {
-      padding-bottom: 8px; gap: 7px 8px;
+      padding-bottom: 7px; gap: 6px 8px;
       display: grid; grid-template-columns: 1fr auto; align-items: center;
     }
     .flag-header-bar h1 {
       grid-column: 1; grid-row: 1;
-      font-size: 15.5px; letter-spacing: 0.3px; text-align: left;
+      font-size: 15px; letter-spacing: 0.3px; text-align: left;
     }
     .title-desktop-sub { display: none; }
     .header-right { display: contents; }
@@ -457,7 +457,7 @@
       display: flex; align-items: center; gap: 5px; width: 100%;
     }
     .stat-badge {
-      font-size: 11px; padding: 4px 7px; border-radius: 6px;
+      font-size: 11px; padding: 3px 7px; border-radius: 6px;
       flex: 1 1 auto; text-align: center;
     }
     .clear-history-btn {
@@ -469,7 +469,7 @@
 
     /* Compact Full-Width Controls (16px font prevents iOS Safari auto-zoom) */
     .flag-controls-row {
-      padding: 8px 10px; gap: 6px 8px; border-radius: 10px;
+      padding: 7px 9px; gap: 5px 8px; border-radius: 10px;
       display: grid; grid-template-columns: 1fr auto; align-items: center;
     }
     .control-group.control-deck,
@@ -482,13 +482,13 @@
     }
     .flag-controls-row select {
       width: 100%; max-width: none; font-size: 16px;
-      padding: 5px 28px 5px 10px; height: 36px; border-radius: 8px;
+      padding: 4px 28px 4px 10px; height: 34px; border-radius: 8px;
     }
     .flag-toggle-wrap {
       position: static; justify-self: start;
     }
     #btn-flag-map-toggle {
-      padding: 6px 10px; font-size: 12px; min-height: 34px; border-radius: 7px;
+      padding: 5px 10px; font-size: 12px; min-height: 32px; border-radius: 7px;
     }
     #flag-progress-badge {
       justify-self: end; font-size: 12px; white-space: nowrap;
@@ -506,13 +506,13 @@
 
     /* Work Area: explicit non-flex heights so flag & map NEVER collapse in column mode */
     .flag-work-area {
-      flex-direction: column; min-height: 0; gap: 8px;
+      flex-direction: column; min-height: 0; gap: 7px;
     }
     .flag-stage {
-      flex: none; width: 100%; height: 210px; padding: 10px; border-radius: 12px;
+      flex: none; width: 100%; height: 205px; padding: 10px; border-radius: 12px;
     }
     .flag-stage.map-open {
-      height: 136px;
+      height: 112px; padding: 8px;
     }
     .flag-stage.map-open #flag-img { transform-origin: center center; }
 
@@ -540,25 +540,25 @@
 
     /* Map Panel: proper non-collapsing height + clean 1-line mobile caption */
     #flag-map-panel {
-      flex: none; width: 100%; height: 220px; border-radius: 12px;
+      flex: none; width: 100%; height: 196px; border-radius: 12px;
     }
     .flag-card.is-map-pin-mode #flag-map-panel {
-      height: 255px;
+      height: 240px;
     }
     #flag-map-caption {
-      padding: 5px 8px; gap: 6px; font-size: 11px;
+      padding: 4px 8px; gap: 6px; font-size: 11px;
     }
     #flag-map-status-right { display: none; }
     #btn-map-style {
-      padding: 4px 8px; font-size: 11px; min-height: 28px;
+      padding: 3px 8px; font-size: 11px; min-height: 26px;
     }
 
     /* Hints Drawer & Multiple Choice */
     #flag-hints-drawer {
-      min-height: 30px; padding: 5px 8px; gap: 4px 6px; font-size: 11px;
+      min-height: 28px; padding: 4px 7px; gap: 4px 5px; font-size: 10.5px;
     }
-    .hint-placeholder { font-size: 11px; }
-    .hint-chip { padding: 3px 7px; font-size: 11px; }
+    .hint-placeholder { font-size: 10.5px; }
+    .hint-chip { padding: 2px 7px; font-size: 10.5px; }
     #flag-mc-grid {
       grid-template-columns: 1fr; gap: 6px;
     }
@@ -569,32 +569,39 @@
 
     /* Answer Box */
     .flag-answer-box {
-      height: auto; min-height: 64px; padding: 8px 10px; border-radius: 10px;
+      height: auto; min-height: 54px; padding: 6px 10px; border-radius: 10px;
     }
     #flag-nation-name {
-      font-size: 22px; line-height: 1.2;
+      font-size: 20px; line-height: 1.2;
     }
     #flag-nation-name.is-prompt {
-      font-size: 13.5px; line-height: 1.35;
+      font-size: 13px; line-height: 1.3;
     }
     #flag-twin-box {
-      max-width: 100%; font-size: 11.5px; padding: 5px 9px; margin-top: 6px;
+      max-width: 100%; font-size: 11px; padding: 4px 8px; margin-top: 4px; line-height: 1.3;
     }
 
-    /* Thumb-Friendly Action Row */
+    /* Sticky Thumb-Friendly Action Row: always reachable without scrolling */
     .flag-action-row {
-      flex-wrap: nowrap; gap: 8px; min-height: 48px; margin-top: auto;
+      position: sticky; bottom: 0; z-index: 30;
+      flex-wrap: nowrap; gap: 8px; min-height: 48px;
+      margin: auto -12px 0;
+      width: calc(100% + 24px);
+      padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid #1e293b;
     }
     #btn-flag-hint {
-      flex: 0 0 auto; min-height: 48px; padding: 0 13px;
+      flex: 0 0 auto; min-height: 46px; padding: 0 13px;
       font-size: 13.5px; border-radius: 11px;
     }
     #btn-flag-again {
-      flex: 1; min-height: 48px; padding: 0 12px;
+      flex: 1; min-height: 46px; padding: 0 12px;
       font-size: 14.5px; border-radius: 11px;
     }
     #btn-flag-action {
-      flex: 1; width: auto; min-height: 48px; padding: 0 14px;
+      flex: 1; width: auto; min-height: 46px; padding: 0 14px;
       font-size: 15.5px; border-radius: 11px; white-space: nowrap;
     }
     .flag-card.is-revealed #btn-flag-hint {
@@ -611,7 +618,7 @@
     }
 
     /* Compact Deck Completion Summary */
-    #flag-summary-panel { padding: 14px 12px; gap: 12px; }
+    #flag-summary-panel { padding: 14px 12px; gap: 12px; margin-bottom: calc(14px + env(safe-area-inset-bottom)); }
     .summary-header h2 { font-size: 20px; }
     .summary-stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
     .summary-stat-card { padding: 10px 6px; border-radius: 10px; }
@@ -632,14 +639,22 @@
     }
   }
 
+  /* Mid-height mobile viewports (e.g. Firefox Android with address + nav bars ~700-780px) */
+  @media (max-width: 760px) and (max-height: 780px) {
+    .flag-stage { height: 175px; }
+    .flag-stage.map-open { height: 100px; }
+    #flag-map-panel { height: 174px; }
+    .flag-card.is-map-pin-mode #flag-map-panel { height: 210px; }
+  }
+
   /* Extra-short mobile viewports (e.g. iPhone SE 667px height) */
-  @media (max-width: 760px) and (max-height: 700px) {
-    .flag-card { gap: 7px; padding-top: calc(8px + env(safe-area-inset-top)); }
-    .flag-stage { height: 156px; }
-    .flag-stage.map-open { height: 120px; }
-    #flag-map-panel { height: 190px; }
-    .flag-card.is-map-pin-mode #flag-map-panel { height: 215px; }
-    .flag-answer-box { min-height: 54px; padding: 6px 10px; }
+  @media (max-width: 760px) and (max-height: 680px) {
+    .flag-card { gap: 6px; }
+    .flag-stage { height: 148px; }
+    .flag-stage.map-open { height: 88px; }
+    #flag-map-panel { height: 156px; }
+    .flag-card.is-map-pin-mode #flag-map-panel { height: 185px; }
+    .flag-answer-box { min-height: 48px; padding: 5px 9px; }
   }
 
   /* Clear History Button & Confirmation Modal */
