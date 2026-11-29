@@ -186,8 +186,20 @@
   }
   #flag-twin-box {
     font-size: 11.5px; color: #fde047; background: rgba(234, 179, 8, 0.12);
-    border: 1px solid rgba(250, 204, 21, 0.4); border-radius: 6px;
+    border: 1px solid rgba(250, 204, 21, 0.42); border-radius: 6px;
     padding: 4px 10px; margin-top: 5px; display: none; max-width: 95%; line-height: 1.35;
+    text-decoration: none; cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  #flag-twin-box:hover {
+    background: rgba(234, 179, 8, 0.22); border-color: rgba(250, 204, 21, 0.8);
+  }
+  #flag-twin-box .twin-read-more {
+    color: #7dd3fc; font-weight: 700; margin-left: 6px; white-space: nowrap;
+    transition: color 0.15s ease;
+  }
+  #flag-twin-box:hover .twin-read-more {
+    color: #ffffff; text-decoration: underline;
   }
 
   .flag-action-row {
@@ -465,7 +477,7 @@
 
     <div class="flag-answer-box">
       <div id="flag-nation-name" style="color:#64748b; font-size:16px; font-weight:600;">Make your mental guess, use 💡 Hint (H), or click Reveal!</div>
-      <div id="flag-twin-box"></div>
+      <a id="flag-twin-box" href="#" target="_blank" rel="noopener noreferrer" title="Read about this flag on Wikipedia"></a>
     </div>
 
     <div class="flag-action-row">
@@ -1839,6 +1851,37 @@
     revealCurrentFlagCard(isCorrect ? "✅ Correct! — " : "❌ Missed! It is ");
   };
 
+  var FLAG_WIKI_SLUG_OVERRIDES = {
+    "Bahamas": "Flag_of_the_Bahamas",
+    "Cabo Verde": "Flag_of_Cape_Verde",
+    "Central African Republic": "Flag_of_the_Central_African_Republic",
+    "Comoros": "Flag_of_the_Comoros",
+    "Cote d'Ivoire": "Flag_of_Ivory_Coast",
+    "Czechia": "Flag_of_the_Czech_Republic",
+    "Democratic Republic of the Congo": "Flag_of_the_Democratic_Republic_of_the_Congo",
+    "Dominican Republic": "Flag_of_the_Dominican_Republic",
+    "Gambia": "Flag_of_the_Gambia",
+    "Georgia": "Flag_of_Georgia_(country)",
+    "Maldives": "Flag_of_the_Maldives",
+    "Marshall Islands": "Flag_of_the_Marshall_Islands",
+    "Micronesia": "Flag_of_the_Federated_States_of_Micronesia",
+    "Netherlands": "Flag_of_the_Netherlands",
+    "Philippines": "Flag_of_the_Philippines",
+    "Republic of the Congo": "Flag_of_the_Republic_of_the_Congo",
+    "Sao Tome and Principe": "Flag_of_São_Tomé_and_Príncipe",
+    "Solomon Islands": "Flag_of_the_Solomon_Islands",
+    "United Arab Emirates": "Flag_of_the_United_Arab_Emirates",
+    "United Kingdom": "Flag_of_the_United_Kingdom",
+    "United States": "Flag_of_the_United_States",
+    "Vatican City": "Flag_of_Vatican_City"
+  };
+
+  function getFlagWikipediaUrl(item) {
+    if (!item || !item.name) return "https://en.wikipedia.org/wiki/Gallery_of_sovereign_state_flags";
+    var slug = FLAG_WIKI_SLUG_OVERRIDES[item.name] || ("Flag_of_" + item.name.replace(/ /g, "_"));
+    return "https://en.wikipedia.org/wiki/" + encodeURIComponent(slug);
+  }
+
   function revealCurrentFlagCard(prefixText) {
     flagState = "revealed";
     dismissFlagOnboardingBubble();
@@ -1853,12 +1896,16 @@
     ensureRevealRegionCapitalHints();
 
     var twinBox = document.getElementById("flag-twin-box");
-    if (currentFlagItem.twinNote) {
-      twinBox.style.display = "block";
-      var grpTitle = currentFlagItem.twinGroup ? ("[" + currentFlagItem.twinGroup + "] ") : "";
-      twinBox.innerHTML = "🔍 <b>Visual ID Note:</b> " + grpTitle + currentFlagItem.twinNote;
-    } else {
-      twinBox.style.display = "none";
+    if (twinBox) {
+      twinBox.href = getFlagWikipediaUrl(currentFlagItem);
+      twinBox.title = "Read about the flag of " + currentFlagItem.name + " on Wikipedia";
+      twinBox.style.display = "inline-block";
+      if (currentFlagItem.twinNote) {
+        var grpTitle = currentFlagItem.twinGroup ? ("[" + currentFlagItem.twinGroup + "] ") : "";
+        twinBox.innerHTML = "🔍 <b>Visual ID Note:</b> " + grpTitle + currentFlagItem.twinNote + ' <span class="twin-read-more">📖 Read more ↗</span>';
+      } else {
+        twinBox.innerHTML = '<span class="twin-read-more" style="margin-left:0;">📖 Read about the flag of ' + currentFlagItem.name + ' on Wikipedia ↗</span>';
+      }
     }
 
     var againBtn = document.getElementById("btn-flag-again");
@@ -1966,6 +2013,12 @@
     var nName = document.getElementById("flag-nation-name");
     nName.style.color = "#64748b";
     nName.style.fontSize = "15px";
+    var twinBoxEl = document.getElementById("flag-twin-box");
+    if (twinBoxEl) {
+      twinBoxEl.style.display = "none";
+      twinBoxEl.href = "#";
+      twinBoxEl.innerHTML = "";
+    }
 
     var mapPanel = document.getElementById("flag-map-panel");
     var actBtn = document.getElementById("btn-flag-action");
