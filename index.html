@@ -2,20 +2,32 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Flag Trainer &amp; Geography Study Suite</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.6.1/maplibre-gl.css" />
 <style>
   * { box-sizing: border-box; }
   html, body {
     width: 100%; min-height: 100%; margin: 0; padding: 0;
+    overflow-x: hidden;
     background: radial-gradient(circle at center, #0f172a 0%, #090d16 100%);
     font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
     color: #f8fafc;
     display: flex; align-items: center; justify-content: center;
+    -webkit-text-size-adjust: 100%;
+  }
+  button, select, a {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:active:not(:disabled) {
+    transform: scale(0.98);
   }
   .page-wrap {
-    width: 100%; min-height: 100vh;
+    width: 100%; min-height: 100vh; min-height: 100dvh;
     display: flex; align-items: center; justify-content: center;
     padding: 16px;
   }
@@ -43,16 +55,27 @@
     padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
   }
   .mini-btn:hover { background: #334155; border-color: #38bdf8; }
+  .clear-label-short { display: none; }
 
   .flag-controls-row {
     display: flex; justify-content: space-between; align-items: center;
     background: #1e293b; padding: 10px 16px; border-radius: 10px; border: 1px solid #334155;
     font-size: 12px; color: #94a3b8; flex-wrap: wrap; gap: 10px 14px; position: relative;
   }
+  .control-group {
+    display: flex; align-items: center; gap: 6px; min-width: 0;
+  }
   .flag-controls-row select {
-    background: #0f172a; color: #f8fafc; border: 1px solid #475569;
-    padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;
+    background-color: #0f172a;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 9px center;
+    background-size: 12px 12px;
+    color: #f8fafc; border: 1px solid #475569;
+    padding: 6px 28px 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;
     max-width: 245px; cursor: pointer;
+    -webkit-appearance: none; appearance: none;
+    color-scheme: dark;
   }
   .flag-toggle-wrap { position: relative; display: inline-flex; align-items: center; }
   #btn-flag-map-toggle {
@@ -139,16 +162,28 @@
     height: 290px; display: none; flex-direction: column; overflow: hidden; position: relative;
     z-index: 1;
   }
-  #flag-study-map { flex: 1; width: 100%; min-height: 0; background: #0f172a; }
+  #flag-study-map { flex: 1; width: 100%; min-height: 0; background: #0f172a; touch-action: none; }
   #flag-study-map .maplibregl-canvas { cursor: crosshair; }
+  #flag-study-map .maplibregl-ctrl-attrib.maplibregl-compact {
+    margin: 0 6px 6px 0;
+    background: rgba(15, 23, 42, 0.72);
+    color: #cbd5e1;
+    font-size: 10px;
+  }
+  #flag-study-map .maplibregl-ctrl-attrib.maplibregl-compact a { color: #7dd3fc; }
+  #flag-study-map .maplibregl-ctrl-attrib-button {
+    background-color: rgba(248, 250, 252, 0.85);
+  }
   #flag-map-caption {
     background: #0f172a; color: #cbd5e1; font-size: 11px; font-weight: 600;
     padding: 5px 10px; border-top: 1px solid #334155;
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
+  #flag-map-status-left { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
   #btn-map-style {
     background: #1e293b; color: #cbd5e1; border: 1px solid #475569;
     padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; cursor: pointer;
+    white-space: nowrap; flex-shrink: 0;
   }
   #btn-map-style:hover { border-color: #38bdf8; color: #38bdf8; }
 
@@ -175,11 +210,12 @@
     background: #1e293b; color: #f8fafc; border: 1px solid #475569;
     padding: 11px 14px; border-radius: 9px; font-size: 14px; font-weight: 700;
     cursor: pointer; text-align: left; transition: all 0.12s ease;
-    display: flex; justify-content: space-between; align-items: center;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
   .mc-choice-btn:hover:not(:disabled) { background: #334155; border-color: #38bdf8; }
   .mc-choice-btn.mc-correct { background: #16a34a !important; border-color: #4ade80 !important; color: #fff; }
   .mc-choice-btn.mc-wrong { background: #dc2626 !important; border-color: #f87171 !important; color: #fff; }
+  .mc-key-hint { color: #64748b; font-size: 12px; flex-shrink: 0; }
 
   .flag-answer-box {
     height: 104px; min-height: 104px; overflow-y: auto;
@@ -190,6 +226,9 @@
   }
   #flag-nation-name {
     font-size: 30px; font-weight: 800; color: #facc15; letter-spacing: 0.4px; line-height: 1.18;
+  }
+  #flag-nation-name.is-prompt {
+    font-size: 15px; font-weight: 600; color: #64748b; letter-spacing: 0; line-height: 1.35;
   }
   #flag-twin-box {
     font-size: 11.5px; color: #fde047; background: rgba(234, 179, 8, 0.12);
@@ -382,21 +421,225 @@
   }
   #btn-summary-new-run:hover { background: #16a34a; transform: translateY(-1px); }
 
+  .header-stats { display: contents; }
+  .kbd-hint { margin-left: 0.32em; }
+
+  @media (hover: none) and (pointer: coarse) {
+    .shortcuts-footer { display: none; }
+    .mc-key-hint { display: none; }
+    .kbd-hint { display: none; }
+  }
+
   @media (max-width: 760px) {
-    .flag-card { padding: 16px; }
-    .flag-work-area { flex-direction: column; }
-    .flag-stage { height: 210px; }
+    .page-wrap {
+      padding: 0; align-items: stretch; min-height: 100vh; min-height: 100dvh;
+    }
+    .flag-card {
+      border: none; border-radius: 0; box-shadow: none; width: 100%;
+      min-height: 100vh; min-height: 100dvh;
+      padding: calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));
+      gap: 9px;
+    }
+
+    /* Compact Mobile Header: Title + Clear on Row 1, full-width 3-stat strip on Row 2 */
+    .flag-header-bar {
+      padding-bottom: 8px; gap: 7px 8px;
+      display: grid; grid-template-columns: 1fr auto; align-items: center;
+    }
+    .flag-header-bar h1 {
+      grid-column: 1; grid-row: 1;
+      font-size: 15.5px; letter-spacing: 0.3px; text-align: left;
+    }
+    .title-desktop-sub { display: none; }
+    .header-right { display: contents; }
+    .header-stats {
+      grid-column: 1 / -1; grid-row: 2;
+      display: flex; align-items: center; gap: 5px; width: 100%;
+    }
+    .stat-badge {
+      font-size: 11px; padding: 4px 7px; border-radius: 6px;
+      flex: 1 1 auto; text-align: center;
+    }
+    .clear-history-btn {
+      grid-column: 2; grid-row: 1; justify-self: end;
+      padding: 4px 9px; font-size: 11.5px; min-height: 28px;
+    }
+    .clear-label-full { display: none; }
+    .clear-label-short { display: inline; }
+
+    /* Compact Full-Width Controls (16px font prevents iOS Safari auto-zoom) */
+    .flag-controls-row {
+      padding: 8px 10px; gap: 6px 8px; border-radius: 10px;
+      display: grid; grid-template-columns: 1fr auto; align-items: center;
+    }
+    .control-group.control-deck,
+    .control-group.control-mode {
+      grid-column: 1 / -1;
+      display: grid; grid-template-columns: 42px 1fr; align-items: center; gap: 6px;
+    }
+    .control-group span {
+      text-align: left; font-size: 11.5px; font-weight: 700; color: #94a3b8;
+    }
+    .flag-controls-row select {
+      width: 100%; max-width: none; font-size: 16px;
+      padding: 5px 28px 5px 10px; height: 36px; border-radius: 8px;
+    }
+    .flag-toggle-wrap {
+      position: static; justify-self: start;
+    }
+    #btn-flag-map-toggle {
+      padding: 6px 10px; font-size: 12px; min-height: 34px; border-radius: 7px;
+    }
+    #flag-progress-badge {
+      justify-self: end; font-size: 12px; white-space: nowrap;
+    }
+
+    /* Fix Study Tip Bubble so it never clips off-screen on mobile */
+    #flag-map-onboard-bubble {
+      left: 8px; right: 8px; width: auto; max-width: none;
+      transform: none; top: calc(100% + 8px);
+      font-size: 12px; padding: 10px 28px 10px 12px;
+    }
+    #flag-map-onboard-bubble::before {
+      left: 68px; transform: none;
+    }
+
+    /* Work Area: explicit non-flex heights so flag & map NEVER collapse in column mode */
+    .flag-work-area {
+      flex-direction: column; min-height: 0; gap: 8px;
+    }
+    .flag-stage {
+      flex: none; width: 100%; height: 210px; padding: 10px; border-radius: 12px;
+    }
+    .flag-stage.map-open {
+      height: 136px;
+    }
     .flag-stage.map-open #flag-img { transform-origin: center center; }
-    #flag-map-panel { height: 260px; }
-    .flag-answer-box { height: auto; min-height: 104px; }
-    #flag-mc-grid { grid-template-columns: 1fr; }
-    .flag-action-row { flex-wrap: wrap; }
-    #btn-flag-hint, #btn-flag-again { flex: 1; }
-    #btn-flag-action { width: 100%; }
-    #flag-summary-panel { padding: 16px; }
-    .summary-stats-grid { grid-template-columns: 1fr; }
-    .summary-actions { flex-direction: column; }
-    #btn-summary-review-missed, #btn-summary-new-run { width: 100%; }
+
+    /* Mobile Lightbox Zoom: clean full-viewport centered zoom with zero horizontal overflow */
+    .flag-stage.flag-zoomed {
+      position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh;
+      z-index: 250; border: none; border-radius: 0; margin: 0;
+      background: rgba(2, 6, 23, 0.94); backdrop-filter: blur(6px);
+      padding: calc(20px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));
+      display: flex; align-items: center; justify-content: center;
+      cursor: zoom-out;
+    }
+    .flag-stage.flag-zoomed #flag-img.is-zoomed {
+      transform: none;
+      width: auto !important; height: auto !important;
+      max-width: 94vw; max-height: 72dvh;
+      filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.92));
+    }
+    .flag-stage.flag-zoomed #flag-zoom-hint {
+      opacity: 1; position: fixed; right: auto; left: 50%; transform: translateX(-50%);
+      bottom: calc(22px + env(safe-area-inset-bottom));
+      font-size: 12px; padding: 6px 14px; white-space: nowrap;
+      background: rgba(15, 23, 42, 0.92); border-color: #38bdf8; color: #f8fafc;
+    }
+
+    /* Map Panel: proper non-collapsing height + clean 1-line mobile caption */
+    #flag-map-panel {
+      flex: none; width: 100%; height: 220px; border-radius: 12px;
+    }
+    .flag-card.is-map-pin-mode #flag-map-panel {
+      height: 255px;
+    }
+    #flag-map-caption {
+      padding: 5px 8px; gap: 6px; font-size: 11px;
+    }
+    #flag-map-status-right { display: none; }
+    #btn-map-style {
+      padding: 4px 8px; font-size: 11px; min-height: 28px;
+    }
+
+    /* Hints Drawer & Multiple Choice */
+    #flag-hints-drawer {
+      min-height: 30px; padding: 5px 8px; gap: 4px 6px; font-size: 11px;
+    }
+    .hint-placeholder { font-size: 11px; }
+    .hint-chip { padding: 3px 7px; font-size: 11px; }
+    #flag-mc-grid {
+      grid-template-columns: 1fr; gap: 6px;
+    }
+    .mc-choice-btn {
+      padding: 10px 12px; min-height: 44px; font-size: 14px; border-radius: 9px;
+    }
+    .mc-key-hint { display: none; }
+
+    /* Answer Box */
+    .flag-answer-box {
+      height: auto; min-height: 64px; padding: 8px 10px; border-radius: 10px;
+    }
+    #flag-nation-name {
+      font-size: 22px; line-height: 1.2;
+    }
+    #flag-nation-name.is-prompt {
+      font-size: 13.5px; line-height: 1.35;
+    }
+    #flag-twin-box {
+      max-width: 100%; font-size: 11.5px; padding: 5px 9px; margin-top: 6px;
+    }
+
+    /* Thumb-Friendly Action Row */
+    .flag-action-row {
+      flex-wrap: nowrap; gap: 8px; min-height: 48px; margin-top: auto;
+    }
+    #btn-flag-hint {
+      flex: 0 0 auto; min-height: 48px; padding: 0 13px;
+      font-size: 13.5px; border-radius: 11px;
+    }
+    #btn-flag-again {
+      flex: 1; min-height: 48px; padding: 0 12px;
+      font-size: 14.5px; border-radius: 11px;
+    }
+    #btn-flag-action {
+      flex: 1; width: auto; min-height: 48px; padding: 0 14px;
+      font-size: 15.5px; border-radius: 11px; white-space: nowrap;
+    }
+    .flag-card.is-revealed #btn-flag-hint {
+      display: none;
+    }
+    .kbd-hint { display: none; }
+    .shortcuts-footer { display: none; }
+
+    /* Fixed Toast on Mobile */
+    #flag-toast {
+      position: fixed; top: calc(10px + env(safe-area-inset-top));
+      width: calc(100% - 24px); max-width: 420px;
+      font-size: 12.5px; padding: 10px 12px;
+    }
+
+    /* Compact Deck Completion Summary */
+    #flag-summary-panel { padding: 14px 12px; gap: 12px; }
+    .summary-header h2 { font-size: 20px; }
+    .summary-stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .summary-stat-card { padding: 10px 6px; border-radius: 10px; }
+    .summary-stat-label { font-size: 9.5px; letter-spacing: 0.4px; }
+    .summary-stat-value { font-size: 19px; }
+    .summary-stat-sub { font-size: 10.5px; }
+    .summary-actions { flex-direction: column; gap: 8px; }
+    #btn-summary-review-missed, #btn-summary-new-run {
+      width: 100%; min-height: 48px; font-size: 15px;
+    }
+
+    /* Clear History Modal on Mobile */
+    .clear-history-actions {
+      flex-direction: column-reverse; gap: 8px;
+    }
+    .clear-history-cancel-btn, .clear-history-confirm-btn {
+      width: 100%; min-height: 44px; font-size: 14px;
+    }
+  }
+
+  /* Extra-short mobile viewports (e.g. iPhone SE 667px height) */
+  @media (max-width: 760px) and (max-height: 700px) {
+    .flag-card { gap: 7px; padding-top: calc(8px + env(safe-area-inset-top)); }
+    .flag-stage { height: 156px; }
+    .flag-stage.map-open { height: 120px; }
+    #flag-map-panel { height: 190px; }
+    .flag-card.is-map-pin-mode #flag-map-panel { height: 215px; }
+    .flag-answer-box { min-height: 54px; padding: 6px 10px; }
   }
 
   /* Clear History Button & Confirmation Modal */
@@ -472,21 +715,23 @@
       <button type="button" class="toast-close" onclick="hideFlagToast()" aria-label="Dismiss notification">✕</button>
     </div>
     <div class="flag-header-bar">
-      <h1>🏳️ FLAG TRAINER &amp; GEOGRAPHY STUDY SUITE</h1>
+      <h1>🏳️ FLAG TRAINER<span class="title-desktop-sub"> &amp; GEOGRAPHY STUDY SUITE</span></h1>
       <div class="header-right">
-        <span id="flag-streak-badge" class="stat-badge" title="Current consecutive correct answers">🔥 Streak: 0</span>
-        <span id="flag-best-streak-badge" class="stat-badge" title="All-time best consecutive correct streak (saved in browser)">🏆 Best: 0</span>
-        <span id="flag-accuracy-badge" class="stat-badge" title="Study accuracy across graded answers (saved in browser)">🎯 Accuracy: —</span>
-        <button id="btn-clear-history" class="mini-btn clear-history-btn" type="button" onclick="openClearHistoryModal()" title="Reset streaks, accuracy stats, and saved missed flags">
-          <span>🗑️ Clear History</span>
+        <div class="header-stats">
+          <span id="flag-streak-badge" class="stat-badge" title="Current consecutive correct answers">🔥 Streak: 0</span>
+          <span id="flag-best-streak-badge" class="stat-badge" title="All-time best consecutive correct streak (saved in browser)">🏆 Best: 0</span>
+          <span id="flag-accuracy-badge" class="stat-badge" title="Study accuracy across graded answers (saved in browser)">🎯 Accuracy: —</span>
+        </div>
+        <button id="btn-clear-history" class="mini-btn clear-history-btn" type="button" onclick="openClearHistoryModal()" title="Reset streaks, accuracy stats, and saved missed flags" aria-label="Clear History">
+          <span>🗑️ <span class="clear-label-full">Clear History</span><span class="clear-label-short">Clear</span></span>
         </button>
       </div>
     </div>
 
     <div class="flag-controls-row">
-      <div style="display:flex; align-items:center; gap:6px;">
+      <div class="control-group control-deck">
         <span>Deck:</span>
-        <select id="flag-continent-select" onchange="changeFlagContinent(this.value)">
+        <select id="flag-continent-select" onchange="changeFlagContinent(this.value)" aria-label="Study Deck">
           <option value="All" selected>🌍 All World (195)</option>
           <option value="SV_Majors">🚗 Street View Majors (90)</option>
           <option value="Weakest" id="opt-flag-weakest">🔴 My Missed / Weakest Flags (0)</option>
@@ -498,9 +743,9 @@
           <option value="South America">🌎 South America (12)</option>
         </select>
       </div>
-      <div style="display:flex; align-items:center; gap:6px;">
+      <div class="control-group control-mode">
         <span>Mode:</span>
-        <select id="flag-mode-select" onchange="changeFlagTrainerMode(this.value)">
+        <select id="flag-mode-select" onchange="changeFlagTrainerMode(this.value)" aria-label="Study Mode">
           <option value="smart_study" selected>🧠 Smart Study (Spaced Repetition)</option>
           <option value="map_pin">🗺️ Flag-to-Map Pinning (Find Country)</option>
           <option value="multiple_choice">🎛️ 4-Way Multiple Choice Quiz</option>
@@ -512,17 +757,17 @@
         <button id="btn-flag-map-toggle" onclick="toggleFlagMapOnReveal()" title="Toggle whether revealing a flag automatically displays its location and highlighted country border shape on the world map.">
           🗺️ Map on Reveal: ON
         </button>
-        <div id="flag-map-onboard-bubble" role="button" tabindex="0" onclick="dismissFlagOnboardingBubble(event)" onkeydown="if(event.key==='Enter'||event.key===' '||event.key==='Escape'){event.preventDefault();event.stopPropagation();dismissFlagOnboardingBubble(event);}" title="Click to dismiss study tip">
+        <div id="flag-map-onboard-bubble" role="button" tabindex="0" onclick="dismissFlagOnboardingBubble(event)" onkeydown="if(event.key==='Enter'||event.key===' '||event.key==='Escape'){event.preventDefault();event.stopPropagation();dismissFlagOnboardingBubble(event);}" title="Dismiss study tip">
           <span class="onboard-bubble-close" aria-hidden="true">✕</span>
-          💡 <b>Study Tip:</b> With <b>Map on Reveal ON</b>, revealing a flag also shows its location &amp; highlights the country's border shape on the map! Click the button above anytime to toggle.
-          <span class="onboard-bubble-dismiss-note">Click to dismiss</span>
+          💡 <b>Study Tip:</b> With <b>Map on Reveal ON</b>, revealing a flag also shows its location &amp; highlights the country's border shape on the map! Tap the button above anytime to toggle.
+          <span class="onboard-bubble-dismiss-note">Tap or click to dismiss</span>
         </div>
       </div>
       <div id="flag-progress-badge" style="color:#38bdf8; font-weight:700;">Card 1 / 195</div>
     </div>
 
     <div class="flag-work-area">
-      <div class="flag-stage" id="flag-stage">
+      <div class="flag-stage" id="flag-stage" onclick="if (flagIsZoomed) resetFlagZoom()">
         <div id="flag-loading">⏳ Loading Flag...</div>
         <img id="flag-img" src="" alt="Nation Flag" style="display:none;" onclick="toggleFlagZoom(event)" title="Click to zoom flag (+40%)" />
         <div id="flag-zoom-hint" style="display:none;">🔍 Click flag to zoom</div>
@@ -532,9 +777,9 @@
         <div id="flag-study-map"></div>
         <div id="flag-map-caption">
           <span id="flag-map-status-left">📍 Click the map to place your country pin</span>
-          <div style="display:flex; align-items:center; gap:8px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
             <span id="flag-map-status-right" style="color:#38bdf8;">🟢 Green Border = Country</span>
-            <button id="btn-map-style" onclick="cycleMapStyle()" title="Switch OpenFreeMap basemap style">🎨 Style: Liberty</button>
+            <button id="btn-map-style" onclick="cycleMapStyle()" title="Switch map basemap style">🎨 Style: Voyager</button>
           </div>
         </div>
       </div>
@@ -550,14 +795,14 @@
     </div>
 
     <div class="flag-answer-box">
-      <div id="flag-nation-name" style="color:#64748b; font-size:16px; font-weight:600;">Make your mental guess, use 💡 Hint (H), or click Reveal!</div>
+      <div id="flag-nation-name" class="is-prompt">Make your mental guess, use 💡 Hint, or Reveal!</div>
       <a id="flag-twin-box" href="#" target="_blank" rel="noopener noreferrer" title="Read about this flag on Wikipedia"></a>
     </div>
 
     <div class="flag-action-row">
-      <button id="btn-flag-hint" onclick="triggerProgressiveFlagHint()" title="Reveal progressive clues: 1. Sub-Region, 2. Capital City, 3. First Letter, 4. Partial Spelling (Shortcut: H)">💡 Hint 0/4 (H)</button>
-      <button id="btn-flag-again" onclick="gradeFlagCard(false)" title="Re-insert this flag 4 cards deeper into your study deck and save to My Missed Flags (Shortcut: R)">🔴 Study Again (R)</button>
-      <button id="btn-flag-action" onclick="handleFlagMainButton()">👁️ Reveal Nation (Space)</button>
+      <button id="btn-flag-hint" onclick="triggerProgressiveFlagHint()" title="Reveal progressive clues: 1. Sub-Region, 2. Capital City, 3. First Letter, 4. Partial Spelling (Shortcut: H)">💡 Hint 0/4<span class="kbd-hint"> (H)</span></button>
+      <button id="btn-flag-again" onclick="gradeFlagCard(false)" title="Re-insert this flag 4 cards deeper into your study deck and save to My Missed Flags (Shortcut: R)">🔴 Study Again<span class="kbd-hint"> (R)</span></button>
+      <button id="btn-flag-action" onclick="handleFlagMainButton()">👁️ Reveal Nation<span class="kbd-hint"> (Space)</span></button>
     </div>
 
     <div id="flag-summary-panel" aria-live="polite">
@@ -591,7 +836,7 @@
 
       <div class="summary-actions">
         <button id="btn-summary-review-missed" type="button" onclick="reviewMissedFromSummary()">🔴 Review Missed Flags</button>
-        <button id="btn-summary-new-run" type="button" onclick="startNewRunFromSummary()">🔄 Start New Run (Space)</button>
+        <button id="btn-summary-new-run" type="button" onclick="startNewRunFromSummary()">🔄 Start New Run<span class="kbd-hint"> (Space)</span></button>
       </div>
     </div>
 
@@ -824,11 +1069,12 @@
   ];
 
   var MAP_STYLES = [
-    { name: "Liberty", url: "https://tiles.openfreemap.org/styles/liberty" },
-    { name: "Dark",    url: "https://tiles.openfreemap.org/styles/dark" },
-    { name: "Positron",url: "https://tiles.openfreemap.org/styles/positron" }
+    { name: "Voyager",  url: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",     fallbackUrl: "https://tiles.openfreemap.org/styles/liberty" },
+    { name: "Dark",     url: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json", fallbackUrl: "https://tiles.openfreemap.org/styles/dark" },
+    { name: "Positron", url: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",    fallbackUrl: "https://tiles.openfreemap.org/styles/positron" }
   ];
   var currentMapStyleIdx = 0;
+  var mapStyleFallbackUsed = {};
 
   var PREFS_STORAGE_KEY = "flag_trainer_prefs_v1";
   var STATS_STORAGE_KEY = "flag_trainer_stats_v1";
@@ -941,7 +1187,10 @@
     var startIdx = (typeof window !== "undefined" && window.location && window.location.protocol === "file:") ? 1 : 0;
     countryBordersPromise = fetchCountryBordersFromUrls(COUNTRY_BORDER_URLS, startIdx)
       .then(function(fc) {
-        if (!fc || !Array.isArray(fc.features)) return;
+        if (!fc || !Array.isArray(fc.features) || fc.features.length === 0) {
+          countryBordersPromise = null;
+          return;
+        }
         for (var i = 0; i < fc.features.length; i++) {
           var feat = fc.features[i];
           if (!feat || !feat.geometry) continue;
@@ -966,7 +1215,8 @@
         }
       })
       .catch(function() {
-        // Gracefully continue without polygon borders if all sources are unavailable
+        // Allow retry on next reveal if all sources failed transiently
+        countryBordersPromise = null;
       });
     return countryBordersPromise;
   }
@@ -1408,70 +1658,106 @@
     return undefined;
   }
 
+  var pendingMapCameraFn = null;
+  var mapAttribUserToggled = false;
+
+  function collapseMapAttributionControl() {
+    if (mapAttribUserToggled) return;
+    var attrib = document.querySelector("#flag-study-map .maplibregl-ctrl-attrib");
+    if (!attrib) return;
+    attrib.classList.remove("maplibregl-compact-show");
+    if (attrib.hasAttribute("open")) attrib.removeAttribute("open");
+  }
+
+  function getActiveMapStyleUrl(idx) {
+    var st = MAP_STYLES[idx] || MAP_STYLES[0];
+    return (mapStyleFallbackUsed[idx] && st.fallbackUrl) ? st.fallbackUrl : st.url;
+  }
+
   function setupMapOverlayLayers() {
     if (!flagStudyMap) return;
+    try {
+      var style = flagStudyMap.getStyle();
+      if (!style || !Array.isArray(style.layers) || style.layers.length === 0) return;
+    } catch (e) {
+      return;
+    }
     var beforeLabelId = getMapLabelBeforeId();
-    if (!flagStudyMap.getSource("country-border-src")) {
-      flagStudyMap.addSource("country-border-src", {
-        type: "geojson",
-        tolerance: 0,
-        data: { type: "FeatureCollection", features: [] }
-      });
-      flagStudyMap.addLayer({
-        id: "country-border-fill",
-        type: "fill",
-        source: "country-border-src",
-        paint: {
-          "fill-color": ["coalesce", ["get", "color"], "#22c55e"],
-          "fill-opacity": 0.28
-        }
-      }, beforeLabelId);
-      flagStudyMap.addLayer({
-        id: "country-border-line",
-        type: "line",
-        source: "country-border-src",
-        paint: {
-          "line-color": ["coalesce", ["get", "color"], "#22c55e"],
-          "line-width": 3
-        }
-      }, beforeLabelId);
+    try {
+      if (!flagStudyMap.getSource("country-border-src")) {
+        flagStudyMap.addSource("country-border-src", {
+          type: "geojson",
+          tolerance: 0,
+          data: { type: "FeatureCollection", features: [] }
+        });
+      }
+      if (!flagStudyMap.getLayer("country-border-fill")) {
+        flagStudyMap.addLayer({
+          id: "country-border-fill",
+          type: "fill",
+          source: "country-border-src",
+          paint: {
+            "fill-color": ["coalesce", ["get", "color"], "#22c55e"],
+            "fill-opacity": 0.28
+          }
+        }, beforeLabelId);
+      }
+      if (!flagStudyMap.getLayer("country-border-line")) {
+        flagStudyMap.addLayer({
+          id: "country-border-line",
+          type: "line",
+          source: "country-border-src",
+          paint: {
+            "line-color": ["coalesce", ["get", "color"], "#22c55e"],
+            "line-width": 3
+          }
+        }, beforeLabelId);
+      }
+      if (!flagStudyMap.getSource("country-focus-point-src")) {
+        flagStudyMap.addSource("country-focus-point-src", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] }
+        });
+      }
+      if (!flagStudyMap.getLayer("country-focus-ring-layer")) {
+        flagStudyMap.addLayer({
+          id: "country-focus-ring-layer",
+          type: "circle",
+          source: "country-focus-point-src",
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, 10, 5, 13, 9, 15],
+            "circle-color": ["coalesce", ["get", "color"], "#22c55e"],
+            "circle-opacity": 0,
+            "circle-stroke-color": ["coalesce", ["get", "color"], "#22c55e"],
+            "circle-stroke-width": 2.5,
+            "circle-stroke-opacity": 0
+          }
+        }, beforeLabelId);
+      }
+      if (!flagStudyMap.getSource("guess-line-src")) {
+        flagStudyMap.addSource("guess-line-src", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] }
+        });
+      }
+      if (!flagStudyMap.getLayer("guess-line-layer")) {
+        flagStudyMap.addLayer({
+          id: "guess-line-layer",
+          type: "line",
+          source: "guess-line-src",
+          paint: {
+            "line-color": "#facc15",
+            "line-width": 3,
+            "line-dasharray": [2, 2]
+          }
+        }, beforeLabelId);
+      }
+    } catch (e) {
+      return;
     }
-    if (!flagStudyMap.getSource("country-focus-point-src")) {
-      flagStudyMap.addSource("country-focus-point-src", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] }
-      });
-      flagStudyMap.addLayer({
-        id: "country-focus-ring-layer",
-        type: "circle",
-        source: "country-focus-point-src",
-        paint: {
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, 10, 5, 13, 9, 15],
-          "circle-color": ["coalesce", ["get", "color"], "#22c55e"],
-          "circle-opacity": 0,
-          "circle-stroke-color": ["coalesce", ["get", "color"], "#22c55e"],
-          "circle-stroke-width": 2.5,
-          "circle-stroke-opacity": 0
-        }
-      }, beforeLabelId);
-    }
-    if (!flagStudyMap.getSource("guess-line-src")) {
-      flagStudyMap.addSource("guess-line-src", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] }
-      });
-      flagStudyMap.addLayer({
-        id: "guess-line-layer",
-        type: "line",
-        source: "guess-line-src",
-        paint: {
-          "line-color": "#facc15",
-          "line-width": 3,
-          "line-dasharray": [2, 2]
-        }
-      }, beforeLabelId);
-    }
+
     mapStyleReady = true;
+    collapseMapAttributionControl();
     if (currentOverlayData) {
       var bSrc = flagStudyMap.getSource("country-border-src");
       var fSrc = flagStudyMap.getSource("country-focus-point-src");
@@ -1480,6 +1766,11 @@
       if (fSrc) fSrc.setData(currentOverlayData.focusFc || { type: "FeatureCollection", features: [] });
       if (lSrc) lSrc.setData(currentOverlayData.lineFc);
       applyFocusRingPaint(currentOverlayData.focusRingFade || null);
+    }
+    if (typeof pendingMapCameraFn === "function") {
+      var fn = pendingMapCameraFn;
+      pendingMapCameraFn = null;
+      setTimeout(fn, 60);
     }
   }
 
@@ -1507,7 +1798,16 @@
 
   function applyOverlayData(data) {
     currentOverlayData = data;
-    if (!flagStudyMap || !mapStyleReady) {
+    if (!flagStudyMap) {
+      return;
+    }
+    if (!mapStyleReady) {
+      try {
+        if (flagStudyMap.isStyleLoaded()) {
+          setupMapOverlayLayers();
+          return;
+        }
+      } catch (e) {}
       return;
     }
     var bSrc = flagStudyMap.getSource("country-border-src");
@@ -1523,19 +1823,95 @@
     applyFocusRingPaint(data.focusRingFade || null);
   }
 
+  function isMobileOrTouch() {
+    return !!(
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      (window.matchMedia("(max-width: 760px)").matches || window.matchMedia("(hover: none) and (pointer: coarse)").matches)
+    );
+  }
+
+  function setButtonLabelWithShortcut(btn, mainText, shortcutSuffix) {
+    if (!btn) return;
+    btn.textContent = "";
+    btn.appendChild(document.createTextNode(mainText));
+    if (shortcutSuffix) {
+      var span = document.createElement("span");
+      span.className = "kbd-hint";
+      span.textContent = shortcutSuffix;
+      btn.appendChild(span);
+    }
+  }
+
+  function syncCardMobileStateClasses() {
+    var card = document.querySelector(".flag-card");
+    if (!card) return;
+    card.classList.toggle("is-revealed", flagState === "revealed");
+    card.classList.toggle("is-map-pin-mode", flagTrainerMode === "map_pin");
+  }
+
   function ensureFlagStudyMap() {
+    if (typeof maplibregl === "undefined") return;
     if (!flagStudyMap) {
       flagStudyMap = new maplibregl.Map({
         container: "flag-study-map",
-        style: MAP_STYLES[currentMapStyleIdx].url,
+        style: getActiveMapStyleUrl(currentMapStyleIdx),
         center: [0, 20],
         zoom: 1,
-        attributionControl: true
+        attributionControl: false
       });
+      flagStudyMap.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
       flagStudyMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+      var attribBtn = document.querySelector("#flag-study-map .maplibregl-ctrl-attrib-button");
+      if (attribBtn) {
+        attribBtn.addEventListener("click", function() { mapAttribUserToggled = true; });
+      }
+      collapseMapAttributionControl();
+
+      flagStudyMap.on("resize", function() {
+        collapseMapAttributionControl();
+      });
+      flagStudyMap.on("idle", function() {
+        collapseMapAttributionControl();
+      });
 
       flagStudyMap.on("style.load", function() {
         setupMapOverlayLayers();
+      });
+
+      flagStudyMap.on("styledata", function() {
+        if (!flagStudyMap) return;
+        if (!flagStudyMap.getSource("country-border-src")) {
+          setupMapOverlayLayers();
+        }
+      });
+
+      flagStudyMap.on("styleimagemissing", function(e) {
+        if (!flagStudyMap || !e || !e.id) return;
+        try {
+          if (!flagStudyMap.hasImage(e.id)) {
+            flagStudyMap.addImage(e.id, { width: 1, height: 1, data: new Uint8Array([0, 0, 0, 0]) });
+          }
+        } catch (err) {}
+      });
+
+      flagStudyMap.on("error", function(e) {
+        if (!flagStudyMap || mapStyleReady) return;
+        var st = MAP_STYLES[currentMapStyleIdx];
+        if (st && st.fallbackUrl && !mapStyleFallbackUsed[currentMapStyleIdx]) {
+          mapStyleFallbackUsed[currentMapStyleIdx] = true;
+          mapStyleReady = false;
+          try {
+            flagStudyMap.setStyle(st.fallbackUrl, { diff: false });
+          } catch (err) {}
+        }
+      });
+
+      flagStudyMap.on("dragstart", function() {
+        pendingMapCameraFn = null;
+      });
+      flagStudyMap.on("zoomstart", function(e) {
+        if (e && e.originalEvent) pendingMapCameraFn = null;
       });
 
       flagStudyMap.on("click", function(e) {
@@ -1550,12 +1926,17 @@
         }
         var actBtn = document.getElementById("btn-flag-action");
         actBtn.disabled = false;
-        actBtn.textContent = "📍 Lock In Map Pin (Space)";
-        document.getElementById("flag-map-status-left").textContent = "📍 Pin placed! Press Space to lock in.";
+        setButtonLabelWithShortcut(actBtn, isMobileOrTouch() ? "📍 Lock In Pin" : "📍 Lock In Map Pin", " (Space)");
+        document.getElementById("flag-map-status-left").textContent = isMobileOrTouch()
+          ? "📍 Pin placed! Tap Lock In to check."
+          : "📍 Pin placed! Press Space to lock in.";
       });
     }
     setTimeout(function() {
-      if (flagStudyMap) flagStudyMap.resize();
+      if (flagStudyMap) {
+        flagStudyMap.resize();
+        collapseMapAttributionControl();
+      }
     }, 100);
   }
 
@@ -1567,11 +1948,12 @@
     if (btn) btn.textContent = "🎨 Style: " + st.name;
     if (flagStudyMap) {
       mapStyleReady = false;
-      flagStudyMap.setStyle(st.url, { diff: false });
+      flagStudyMap.setStyle(getActiveMapStyleUrl(currentMapStyleIdx), { diff: false });
     }
   };
 
   function clearFlagMapLayers() {
+    pendingMapCameraFn = null;
     if (flagUserPinMarker) {
       flagUserPinMarker.remove();
       flagUserPinMarker = null;
@@ -1746,12 +2128,12 @@
   }
 
   function getRevealMaxZoom(bbox) {
-    if (!bbox) return 5.2;
+    if (!bbox) return isMobileOrTouch() ? 4.8 : 5.2;
     var maxSpan = Math.max(bbox[1][0] - bbox[0][0], bbox[1][1] - bbox[0][1]);
-    if (maxSpan < 0.08) return 9.2;
-    if (maxSpan < 0.6) return 7.8;
-    if (maxSpan < 3.0) return 6.5;
-    return 5.2;
+    if (maxSpan < 0.08) return isMobileOrTouch() ? 7.2 : 8.5;
+    if (maxSpan < 0.6) return 5.4;
+    if (maxSpan < 3.0) return 5.8;
+    return isMobileOrTouch() ? 4.8 : 5.2;
   }
 
   function getLargestPolygonSpanDeg(geojson, item) {
@@ -1866,9 +2248,10 @@
     if (stage) stage.classList.remove("flag-zoomed");
     if (imgEl) {
       imgEl.classList.remove("is-zoomed");
-      imgEl.title = "Click to zoom flag (+40%)";
+      imgEl.title = isMobileOrTouch() ? "Tap to zoom flag" : "Click to zoom flag (+40%)";
     }
-    if (hint) hint.textContent = "🔍 Click flag to zoom";
+    if (hint) hint.textContent = isMobileOrTouch() ? "🔍 Tap flag to zoom" : "🔍 Click flag to zoom";
+    fitFlagImageToStage();
   }
 
   window.toggleFlagZoom = function(evt) {
@@ -1884,8 +2267,8 @@
     var hint = document.getElementById("flag-zoom-hint");
     if (stage) stage.classList.add("flag-zoomed");
     imgEl.classList.add("is-zoomed");
-    imgEl.title = "Click to reset flag zoom";
-    if (hint) hint.textContent = "🔍 Zoomed 140% (click to reset)";
+    imgEl.title = isMobileOrTouch() ? "Tap to close zoom" : "Click to reset flag zoom";
+    if (hint) hint.textContent = isMobileOrTouch() ? "✕ Tap anywhere to close" : "🔍 Zoomed 140% (click to reset)";
   };
 
   document.addEventListener("click", function(e) {
@@ -1896,7 +2279,16 @@
     }
   });
 
-  window.addEventListener("resize", fitFlagImageToStage);
+  function handleViewportResize() {
+    fitFlagImageToStage();
+    if (flagStudyMap) {
+      try { flagStudyMap.resize(); } catch (e) {}
+    }
+  }
+  window.addEventListener("resize", handleViewportResize);
+  window.addEventListener("orientationchange", function() {
+    setTimeout(handleViewportResize, 150);
+  });
 
   function renderCountryOnStudyMap(item, userCoords, onPinEvaluated) {
     var panel = document.getElementById("flag-map-panel");
@@ -1906,7 +2298,7 @@
     clearFlagMapLayers();
 
     var lineFc = { type: "FeatureCollection", features: [] };
-    if (userCoords) {
+    if (userCoords && flagStudyMap && typeof maplibregl !== "undefined") {
       flagUserPinMarker = new maplibregl.Marker({ element: createDotElement("map-dot-user") })
         .setLngLat([userCoords.lng, userCoords.lat])
         .addTo(flagStudyMap);
@@ -1961,8 +2353,12 @@
         lineFc: lineFc
       });
 
-      setTimeout(function() {
+      var applyRevealCamera = function() {
+        if (!flagStudyMap || typeof maplibregl === "undefined") return;
+        if (!currentFlagItem || currentFlagItem.name !== testedName) return;
         flagStudyMap.resize();
+        collapseMapAttributionControl();
+        var pad = isMobileOrTouch() ? 18 : 30;
         var camBbox = getCameraFocusBbox(geojson, item);
         if (camBbox) {
           var bounds = new maplibregl.LngLatBounds(camBbox[0], camBbox[1]);
@@ -1971,19 +2367,31 @@
           if (userCoords) {
             bounds.extend([alignLngNear(userCoords.lng, centerLng), userCoords.lat]);
           }
-          flagStudyMap.fitBounds(bounds, {
-            padding: 30,
-            maxZoom: getRevealMaxZoom(camBbox),
-            duration: 450
-          });
+          var targetMaxZoom = getRevealMaxZoom(camBbox);
+          try {
+            flagStudyMap.fitBounds(bounds, {
+              padding: pad,
+              maxZoom: targetMaxZoom,
+              duration: 450
+            });
+          } catch (e) {
+            flagStudyMap.flyTo({ center: [item.lng, item.lat], zoom: targetMaxZoom, duration: 450 });
+          }
         } else if (userCoords) {
           var pinBounds = new maplibregl.LngLatBounds([item.lng, item.lat], [item.lng, item.lat]);
           pinBounds.extend([alignLngNear(userCoords.lng, item.lng), userCoords.lat]);
-          flagStudyMap.fitBounds(pinBounds, { padding: 36, maxZoom: 5.5, duration: 450 });
+          try {
+            flagStudyMap.fitBounds(pinBounds, { padding: isMobileOrTouch() ? 22 : 36, maxZoom: 5.2, duration: 450 });
+          } catch (e) {
+            flagStudyMap.flyTo({ center: [item.lng, item.lat], zoom: 4.5, duration: 450 });
+          }
         } else {
           flagStudyMap.flyTo({ center: [item.lng, item.lat], zoom: 4.5, duration: 450 });
         }
-      }, 90);
+      };
+
+      pendingMapCameraFn = mapStyleReady ? null : applyRevealCamera;
+      setTimeout(applyRevealCamera, 90);
 
       if (onPinEvaluated) onPinEvaluated(directHit, distKm);
     });
@@ -2060,7 +2468,10 @@
     var drawer = document.getElementById("flag-hints-drawer");
     if (!drawer) return;
     drawer.classList.remove("has-hints");
-    drawer.innerHTML = '<span class="hint-placeholder">💡 Press H or click Hint for progressive clues (Region → Capital → Letters)</span>';
+    var placeholderText = isMobileOrTouch()
+      ? "💡 Tap Hint for clues (Region → Capital → Letters)"
+      : "💡 Press H or click Hint for progressive clues (Region → Capital → Letters)";
+    drawer.innerHTML = '<span class="hint-placeholder">' + placeholderText + '</span>';
   }
 
   function appendHintChip(level) {
@@ -2104,7 +2515,7 @@
     }
 
     var hBtn = document.getElementById("btn-flag-hint");
-    hBtn.textContent = "💡 Hint " + currentHintLevel + "/4 (H)";
+    setButtonLabelWithShortcut(hBtn, "💡 Hint " + currentHintLevel + "/4", " (H)");
     if (currentHintLevel >= 4) hBtn.disabled = true;
   };
 
@@ -2142,7 +2553,7 @@
       var btn = document.getElementById("mc-btn-" + b);
       btn.disabled = false;
       btn.className = "mc-choice-btn";
-      btn.innerHTML = "<span>" + flagMcChoices[b].name + "</span><span style='color:#64748b; font-size:12px;'>[" + (b + 1) + "]</span>";
+      btn.innerHTML = '<span>' + flagMcChoices[b].name + '</span><span class="mc-key-hint">[' + (b + 1) + ']</span>';
     }
   }
 
@@ -2198,13 +2609,15 @@
 
   function revealCurrentFlagCard(prefixText) {
     flagState = "revealed";
+    syncCardMobileStateClasses();
     dismissFlagOnboardingBubble();
     var hBtn = document.getElementById("btn-flag-hint");
     if (hBtn) hBtn.disabled = true;
 
     var nName = document.getElementById("flag-nation-name");
+    nName.classList.remove("is-prompt");
     nName.style.color = "#facc15";
-    nName.style.fontSize = "30px";
+    nName.style.fontSize = "";
     nName.textContent = (prefixText || "") + currentFlagItem.name;
 
     ensureRevealRegionCapitalHints();
@@ -2229,10 +2642,10 @@
 
     if (flagTrainerMode === "smart_study") {
       againBtn.style.display = "inline-flex";
-      actBtn.textContent = "🟢 Got It! Next Flag (Space)";
+      setButtonLabelWithShortcut(actBtn, isMobileOrTouch() ? "🟢 Got It! Next" : "🟢 Got It! Next Flag", " (Space)");
     } else {
       againBtn.style.display = "none";
-      actBtn.textContent = "➡️ Next Flag (Space)";
+      setButtonLabelWithShortcut(actBtn, "➡️ Next Flag", " (Space)");
     }
 
     if (flagTrainerMode === "map_pin") {
@@ -2471,13 +2884,14 @@
     flagState = "guessing";
     currentHintLevel = 0;
     flagUserPinCoords = null;
+    syncCardMobileStateClasses();
     updateFlagProgressBadge();
 
     resetHintsDrawer();
 
     var hBtn = document.getElementById("btn-flag-hint");
     hBtn.disabled = false;
-    hBtn.textContent = "💡 Hint 0/4 (H)";
+    setButtonLabelWithShortcut(hBtn, "💡 Hint 0/4", " (H)");
 
     document.getElementById("btn-flag-again").style.display = "none";
     document.getElementById("flag-twin-box").style.display = "none";
@@ -2516,8 +2930,9 @@
     setupMultipleChoiceOptions(currentFlagItem);
 
     var nName = document.getElementById("flag-nation-name");
-    nName.style.color = "#64748b";
-    nName.style.fontSize = "15px";
+    nName.classList.add("is-prompt");
+    nName.style.color = "";
+    nName.style.fontSize = "";
     var twinBoxEl = document.getElementById("flag-twin-box");
     if (twinBoxEl) {
       twinBoxEl.style.display = "none";
@@ -2532,24 +2947,32 @@
     clearFlagMapLayers();
     document.getElementById("flag-map-status-left").textContent = "";
 
+    var touchMode = isMobileOrTouch();
     if (flagTrainerMode === "map_pin") {
       mapPanel.style.display = "flex";
+      fitFlagImageToStage();
       ensureFlagStudyMap();
-      flagStudyMap.jumpTo({ center: [0, 20], zoom: 1 });
-      document.getElementById("flag-map-status-left").textContent = "📍 Click the map to drop your country pin";
+      if (flagStudyMap) flagStudyMap.jumpTo({ center: [0, 20], zoom: 1 });
+      document.getElementById("flag-map-status-left").textContent = touchMode
+        ? "📍 Tap the map to drop your pin"
+        : "📍 Click the map to drop your country pin";
       nName.textContent = "Find this flag's country on the map, then lock in your pin!";
       actBtn.disabled = true;
-      actBtn.textContent = "📍 Click Map to Place Country Pin";
+      actBtn.textContent = touchMode ? "📍 Tap Map to Place Pin" : "📍 Click Map to Place Country Pin";
     } else if (flagTrainerMode === "multiple_choice") {
       mapPanel.style.display = "none";
-      nName.textContent = "Select one of the 4 nations above (Keys 1-4) or click Reveal!";
+      nName.textContent = touchMode
+        ? "Tap one of the 4 nations above, or Reveal!"
+        : "Select one of the 4 nations above (Keys 1-4) or click Reveal!";
       actBtn.disabled = false;
-      actBtn.textContent = "👁️ Skip / Reveal Answer (Space)";
+      setButtonLabelWithShortcut(actBtn, touchMode ? "👁️ Skip / Reveal" : "👁️ Skip / Reveal Answer", " (Space)");
     } else {
       mapPanel.style.display = "none";
-      nName.textContent = "Make your mental guess, press H for a progressive hint, or Reveal!";
+      nName.textContent = touchMode
+        ? "Make your guess, tap Hint, or Reveal!"
+        : "Make your mental guess, press H for a progressive hint, or Reveal!";
       actBtn.disabled = false;
-      actBtn.textContent = "👁️ Reveal Nation (Space)";
+      setButtonLabelWithShortcut(actBtn, "👁️ Reveal Nation", " (Space)");
     }
 
     fitFlagImageToStage();
