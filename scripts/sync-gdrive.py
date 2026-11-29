@@ -111,9 +111,10 @@ def main():
         print("gdrive CLI not found on PATH; skipping Google Drive sync.", file=sys.stderr)
         return 1
 
-    # Verify gdrive auth quickly
-    auth_out = run_cmd(["gdrive", "auth", "status"])
-    if "Logged in" not in auth_out:
+    # Verify gdrive auth quickly (gdrive prints auth status to stderr)
+    auth_proc = subprocess.run(["gdrive", "auth", "status"], capture_output=True, text=True)
+    auth_out = (auth_proc.stdout or "") + "\n" + (auth_proc.stderr or "")
+    if auth_proc.returncode != 0 or "logged in" not in auth_out.lower():
         print("gdrive is not authenticated; skipping Google Drive sync.", file=sys.stderr)
         return 1
 
