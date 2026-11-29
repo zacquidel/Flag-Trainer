@@ -247,6 +247,31 @@
     display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;
   }
 
+  #flag-toast {
+    position: absolute; top: 14px; left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    max-width: calc(100% - 40px); z-index: 60;
+    background: rgba(15, 23, 42, 0.96); color: #f8fafc;
+    border: 1px solid #38bdf8; border-radius: 10px;
+    padding: 9px 14px; font-size: 12.5px; font-weight: 600;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75);
+    display: flex; align-items: center; gap: 10px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  #flag-toast.visible {
+    opacity: 1; pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+  #flag-toast.toast-success {
+    border-color: #4ade80;
+  }
+  #flag-toast .toast-close {
+    background: transparent; border: none; color: #94a3b8;
+    font-size: 13px; font-weight: 700; cursor: pointer; padding: 0 2px; line-height: 1;
+  }
+  #flag-toast .toast-close:hover { color: #ffffff; }
+
   @media (max-width: 760px) {
     .flag-card { padding: 16px; }
     .flag-work-area { flex-direction: column; }
@@ -398,6 +423,10 @@
 
 <div class="page-wrap">
   <div class="flag-card">
+    <div id="flag-toast" role="status" aria-live="polite">
+      <span id="flag-toast-msg"></span>
+      <button type="button" class="toast-close" onclick="hideFlagToast()" aria-label="Dismiss notification">✕</button>
+    </div>
     <div class="flag-header-bar">
       <h1>🏳️ FLAG TRAINER &amp; GEOGRAPHY STUDY SUITE</h1>
       <div class="header-right">
@@ -975,11 +1004,45 @@
     if (sb) sb.textContent = "🔥 Streak: " + flagStreak;
   }
 
+  var flagToastTimer = null;
+
+  function hideFlagToast() {
+    if (flagToastTimer) {
+      clearTimeout(flagToastTimer);
+      flagToastTimer = null;
+    }
+    var toast = document.getElementById("flag-toast");
+    if (toast) toast.classList.remove("visible");
+  }
+  window.hideFlagToast = hideFlagToast;
+
+  function showFlagToast(message, variant) {
+    var toast = document.getElementById("flag-toast");
+    var msgEl = document.getElementById("flag-toast-msg");
+    if (!toast || !msgEl) return;
+    msgEl.textContent = message;
+    toast.classList.toggle("toast-success", variant === "success");
+    toast.classList.add("visible");
+    if (flagToastTimer) clearTimeout(flagToastTimer);
+    flagToastTimer = setTimeout(function() {
+      toast.classList.remove("visible");
+      flagToastTimer = null;
+    }, 4800);
+  }
+
+  function getMissedFlagsCount() {
+    var missedMap = getMissedFlagsMap();
+    var count = 0;
+    for (var i = 0; i < RAW_FLAG_NATIONS.length; i++) {
+      if (missedMap[RAW_FLAG_NATIONS[i][0]]) count++;
+    }
+    return count;
+  }
+
   function updateWeakestDropdownCount() {
     var opt = document.getElementById("opt-flag-weakest");
     if (!opt) return;
-    var cnt = Object.keys(getMissedFlagsMap()).length;
-    opt.textContent = "🔴 My Missed / Weakest Flags (" + cnt + ")";
+    opt.textContent = "🔴 My Missed / Weakest Flags (" + getMissedFlagsCount() + ")";
   }
 
   function rowToFlagItem(r) {
@@ -1013,6 +1076,12 @@
       }
     }
     if (list.length === 0) {
+      if (flagContinent === "Weakest") {
+        flagContinent = "All";
+        var contSel = document.getElementById("flag-continent-select");
+        if (contSel) contSel.value = "All";
+        showFlagToast("🎉 All Missed / Weakest Flags mastered! Switched back to All World (195).", "success");
+      }
       for (var j = 0; j < RAW_FLAG_NATIONS.length; j++) {
         list.push(rowToFlagItem(RAW_FLAG_NATIONS[j]));
       }
@@ -2081,6 +2150,15 @@
   };
 
   window.changeFlagContinent = function(newContinent) {
+    if (newContinent === "Weakest" && getMissedFlagsCount() === 0) {
+      var prevDeck = (flagContinent && flagContinent !== "Weakest") ? flagContinent : "All";
+      flagContinent = prevDeck;
+      var contSel = document.getElementById("flag-continent-select");
+      if (contSel) contSel.value = prevDeck;
+      showFlagToast("ℹ️ No missed flags recorded yet! Miss a flag or press Study Again (R) to build your Weakest Flags deck.", "info");
+      return;
+    }
+    hideFlagToast();
     flagContinent = newContinent;
     startFlagTrainerRun(flagTrainerMode);
   };
