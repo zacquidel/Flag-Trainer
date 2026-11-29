@@ -65,6 +65,7 @@
   .control-group {
     display: flex; align-items: center; gap: 6px; min-width: 0;
   }
+  #btn-mobile-options { display: none; }
   .flag-controls-row select {
     background-color: #0f172a;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
@@ -467,31 +468,51 @@
     .clear-label-full { display: none; }
     .clear-label-short { display: inline; }
 
-    /* Compact Full-Width Controls (16px font prevents iOS Safari auto-zoom) */
+    /* Compact Mobile Controls Bar with Collapsible Deck & Mode Options (VEX-24) */
     .flag-controls-row {
-      padding: 7px 9px; gap: 5px 8px; border-radius: 10px;
-      display: grid; grid-template-columns: 1fr auto; align-items: center;
+      padding: 6px 8px; gap: 6px; border-radius: 10px;
+      display: grid; grid-template-columns: auto auto 1fr; align-items: center;
+    }
+    #btn-mobile-options {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      grid-column: 1; grid-row: 1;
+      background: #0f172a; color: #e2e8f0; border: 1px solid #475569;
+      padding: 5px 9px; min-height: 32px; border-radius: 7px;
+      font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .flag-controls-row.options-open #btn-mobile-options {
+      border-color: #38bdf8; color: #38bdf8; background: #172554;
+    }
+    .flag-toggle-wrap {
+      position: static; grid-column: 2; grid-row: 1; justify-self: start;
+    }
+    #btn-flag-map-toggle {
+      padding: 5px 8px; font-size: 11.5px; min-height: 32px; border-radius: 7px;
+    }
+    #flag-progress-badge {
+      grid-column: 3; grid-row: 1; justify-self: end;
+      font-size: 11.5px; white-space: nowrap;
     }
     .control-group.control-deck,
     .control-group.control-mode {
+      display: none;
       grid-column: 1 / -1;
-      display: grid; grid-template-columns: 42px 1fr; align-items: center; gap: 6px;
+      grid-template-columns: 42px 1fr; align-items: center; gap: 6px;
+    }
+    .flag-controls-row.options-open .control-group.control-deck {
+      display: grid; grid-row: 2;
+      padding-top: 6px; border-top: 1px solid #334155;
+    }
+    .flag-controls-row.options-open .control-group.control-mode {
+      display: grid; grid-row: 3;
     }
     .control-group span {
       text-align: left; font-size: 11.5px; font-weight: 700; color: #94a3b8;
     }
     .flag-controls-row select {
       width: 100%; max-width: none; font-size: 16px;
-      padding: 4px 28px 4px 10px; height: 34px; border-radius: 8px;
-    }
-    .flag-toggle-wrap {
-      position: static; justify-self: start;
-    }
-    #btn-flag-map-toggle {
-      padding: 5px 10px; font-size: 12px; min-height: 32px; border-radius: 7px;
-    }
-    #flag-progress-badge {
-      justify-self: end; font-size: 12px; white-space: nowrap;
+      padding: 4px 28px 4px 10px; height: 36px; border-radius: 8px;
     }
 
     /* Fix Study Tip Bubble so it never clips off-screen on mobile */
@@ -501,49 +522,40 @@
       font-size: 12px; padding: 10px 28px 10px 12px;
     }
     #flag-map-onboard-bubble::before {
-      left: 68px; transform: none;
+      left: 162px; transform: none;
     }
 
     /* Work Area: explicit non-flex heights so flag & map NEVER collapse in column mode */
     .flag-work-area {
       flex-direction: column; min-height: 0; gap: 7px;
     }
-    .flag-stage {
-      flex: none; width: 100%; height: 205px; padding: 10px; border-radius: 12px;
+    .flag-stage:not(.flag-zoomed) {
+      flex: none; width: 100%; height: 225px; padding: 10px; border-radius: 12px;
     }
-    .flag-stage.map-open {
-      height: 112px; padding: 8px;
+    .flag-stage.map-open:not(.flag-zoomed) {
+      height: 128px; padding: 8px;
     }
     .flag-stage.map-open #flag-img { transform-origin: center center; }
 
-    /* Mobile Lightbox Zoom: clean full-viewport centered zoom with zero horizontal overflow */
-    .flag-stage.flag-zoomed {
-      position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh;
-      z-index: 250; border: none; border-radius: 0; margin: 0;
-      background: rgba(2, 6, 23, 0.94); backdrop-filter: blur(6px);
-      padding: calc(20px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));
-      display: flex; align-items: center; justify-content: center;
-      cursor: zoom-out;
-    }
-    .flag-stage.flag-zoomed #flag-img.is-zoomed {
-      transform: none;
-      width: auto !important; height: auto !important;
-      max-width: 94vw; max-height: 72dvh;
-      filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.92));
-    }
-    .flag-stage.flag-zoomed #flag-zoom-hint {
-      opacity: 1; position: fixed; right: auto; left: 50%; transform: translateX(-50%);
-      bottom: calc(22px + env(safe-area-inset-bottom));
-      font-size: 12px; padding: 6px 14px; white-space: nowrap;
-      background: rgba(15, 23, 42, 0.92); border-color: #38bdf8; color: #f8fafc;
-    }
-
-    /* Map Panel: proper non-collapsing height + clean 1-line mobile caption */
+    /* Map Panel: generous non-collapsing height + larger mobile zoom buttons (VEX-26) */
     #flag-map-panel {
-      flex: none; width: 100%; height: 196px; border-radius: 12px;
+      flex: none; width: 100%; height: 220px; border-radius: 12px;
     }
     .flag-card.is-map-pin-mode #flag-map-panel {
-      height: 240px;
+      height: 270px;
+    }
+    #flag-study-map .maplibregl-ctrl-top-right {
+      top: 8px; right: 8px;
+    }
+    #flag-study-map .maplibregl-ctrl-top-right .maplibregl-ctrl-group {
+      margin: 0; border-radius: 10px; overflow: hidden;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+    }
+    #flag-study-map .maplibregl-ctrl-group button {
+      width: 40px; height: 40px;
+    }
+    #flag-study-map .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+      background-size: 24px 24px;
     }
     #flag-map-caption {
       padding: 4px 8px; gap: 6px; font-size: 11px;
@@ -641,20 +653,45 @@
 
   /* Mid-height mobile viewports (e.g. Firefox Android with address + nav bars ~700-780px) */
   @media (max-width: 760px) and (max-height: 780px) {
-    .flag-stage { height: 175px; }
-    .flag-stage.map-open { height: 100px; }
-    #flag-map-panel { height: 174px; }
-    .flag-card.is-map-pin-mode #flag-map-panel { height: 210px; }
+    .flag-stage:not(.flag-zoomed) { height: 200px; }
+    .flag-stage.map-open:not(.flag-zoomed) { height: 112px; }
+    #flag-map-panel { height: 205px; }
+    .flag-card.is-map-pin-mode #flag-map-panel { height: 245px; }
   }
 
   /* Extra-short mobile viewports (e.g. iPhone SE 667px height) */
   @media (max-width: 760px) and (max-height: 680px) {
     .flag-card { gap: 6px; }
-    .flag-stage { height: 148px; }
-    .flag-stage.map-open { height: 88px; }
-    #flag-map-panel { height: 156px; }
-    .flag-card.is-map-pin-mode #flag-map-panel { height: 185px; }
+    .flag-stage:not(.flag-zoomed) { height: 170px; }
+    .flag-stage.map-open:not(.flag-zoomed) { height: 96px; }
+    #flag-map-panel { height: 180px; }
+    .flag-card.is-map-pin-mode #flag-map-panel { height: 215px; }
     .flag-answer-box { min-height: 48px; padding: 5px 9px; }
+  }
+
+  /* Mobile Lightbox Zoom (VEX-27): placed AFTER height media queries so .map-open never overrides height */
+  @media (max-width: 760px) {
+    .flag-stage.flag-zoomed {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      width: 100vw !important; height: 100vh !important; height: 100dvh !important;
+      z-index: 250; border: none; border-radius: 0; margin: 0;
+      background: rgba(2, 6, 23, 0.94); backdrop-filter: blur(6px);
+      padding: calc(20px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));
+      display: flex; align-items: center; justify-content: center;
+      cursor: zoom-out;
+    }
+    .flag-stage.flag-zoomed #flag-img.is-zoomed {
+      transform: none;
+      width: auto !important; height: auto !important;
+      max-width: 94vw; max-height: 72dvh;
+      filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.92));
+    }
+    .flag-stage.flag-zoomed #flag-zoom-hint {
+      opacity: 1; position: fixed; right: auto; left: 50%; transform: translateX(-50%);
+      bottom: calc(22px + env(safe-area-inset-bottom));
+      font-size: 12px; padding: 6px 14px; white-space: nowrap;
+      background: rgba(15, 23, 42, 0.92); border-color: #38bdf8; color: #f8fafc;
+    }
   }
 
   /* Clear History Button & Confirmation Modal */
@@ -743,7 +780,8 @@
       </div>
     </div>
 
-    <div class="flag-controls-row">
+    <div class="flag-controls-row" id="flag-controls-row">
+      <button id="btn-mobile-options" type="button" onclick="toggleMobileOptions(event)" aria-expanded="false" aria-controls="flag-controls-row" title="Show or hide Deck and Mode options">⚙️ Options ▾</button>
       <div class="control-group control-deck">
         <span>Deck:</span>
         <select id="flag-continent-select" onchange="changeFlagContinent(this.value)" aria-label="Study Deck">
@@ -794,7 +832,7 @@
           <span id="flag-map-status-left">📍 Click the map to place your country pin</span>
           <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
             <span id="flag-map-status-right" style="color:#38bdf8;">🟢 Green Border = Country</span>
-            <button id="btn-map-style" onclick="cycleMapStyle()" title="Switch map basemap style">🎨 Style: Voyager</button>
+            <button id="btn-map-style" onclick="cycleMapStyle()" title="Switch OpenFreeMap basemap style">🎨 Style: Liberty</button>
           </div>
         </div>
       </div>
@@ -1084,9 +1122,9 @@
   ];
 
   var MAP_STYLES = [
-    { name: "Voyager",  url: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",     fallbackUrl: "https://tiles.openfreemap.org/styles/liberty" },
-    { name: "Dark",     url: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json", fallbackUrl: "https://tiles.openfreemap.org/styles/dark" },
-    { name: "Positron", url: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",    fallbackUrl: "https://tiles.openfreemap.org/styles/positron" }
+    { name: "Liberty",  url: "https://tiles.openfreemap.org/styles/liberty",  fallbackUrl: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json" },
+    { name: "Dark",     url: "https://tiles.openfreemap.org/styles/dark",     fallbackUrl: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json" },
+    { name: "Positron", url: "https://tiles.openfreemap.org/styles/positron", fallbackUrl: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json" }
   ];
   var currentMapStyleIdx = 0;
   var mapStyleFallbackUsed = {};
@@ -1864,6 +1902,46 @@
     card.classList.toggle("is-revealed", flagState === "revealed");
     card.classList.toggle("is-map-pin-mode", flagTrainerMode === "map_pin");
   }
+
+  function closeMobileOptions() {
+    var row = document.getElementById("flag-controls-row");
+    var btn = document.getElementById("btn-mobile-options");
+    if (!row || !row.classList.contains("options-open")) return;
+    row.classList.remove("options-open");
+    if (btn) {
+      btn.setAttribute("aria-expanded", "false");
+      btn.textContent = "⚙️ Options ▾";
+    }
+    fitFlagImageToStage();
+    if (flagStudyMap) {
+      try { flagStudyMap.resize(); } catch (e) {}
+    }
+  }
+
+  window.toggleMobileOptions = function(evt) {
+    if (evt && evt.stopPropagation) evt.stopPropagation();
+    var row = document.getElementById("flag-controls-row");
+    var btn = document.getElementById("btn-mobile-options");
+    if (!row) return;
+    var opening = !row.classList.contains("options-open");
+    row.classList.toggle("options-open", opening);
+    if (btn) {
+      btn.setAttribute("aria-expanded", opening ? "true" : "false");
+      btn.textContent = opening ? "⚙️ Options ▴" : "⚙️ Options ▾";
+    }
+    if (opening) dismissFlagOnboardingBubble();
+    fitFlagImageToStage();
+    if (flagStudyMap) {
+      try { flagStudyMap.resize(); } catch (e) {}
+    }
+  };
+
+  document.addEventListener("click", function(e) {
+    var row = document.getElementById("flag-controls-row");
+    if (!row || !row.classList.contains("options-open")) return;
+    if (e.target && row.contains(e.target)) return;
+    closeMobileOptions();
+  });
 
   function ensureFlagStudyMap() {
     if (typeof maplibregl === "undefined") return;

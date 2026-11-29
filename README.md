@@ -7,7 +7,7 @@ Interactive single-file web app for learning all 195 national flags with spaced 
 ## Features
 - **5 Study Modes:** Smart Study (Spaced Repetition), Flag-to-Map Pinning, 4-Way Multiple Choice, Look-Alike Twins & Clusters, and Classic Deck Sweep.
 - **Decks:** All World (195), Street View Majors (90), My Missed / Weakest Flags, and regional decks for every continent.
-- **Interactive Map:** CARTO (Voyager, Dark, Positron) via MapLibre GL (with OpenFreeMap fallback) and country border highlighting on reveal.
+- **Interactive Map:** OpenFreeMap (Liberty, Dark, Positron) via MapLibre GL with country border highlighting on reveal.
 - **Keyboard Shortcuts:** `Space`/`Enter` (Reveal / Next), `H` (Progressive Hint), `R` (Study Again), `1–4` (Multiple Choice).
 - **Saved Progress & Clear History:** Streaks, accuracy, missed flags, and preferences are persisted locally in your browser; click **🗑️ Clear History** in the header anytime to reset your study stats and missed flags.
 
