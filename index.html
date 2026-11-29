@@ -206,7 +206,6 @@
     box-shadow: 0 2px 8px rgba(0,0,0,0.65);
   }
   .map-dot-user { background: #38bdf8; }
-  .map-dot-target { background: #22c55e; }
 
   .shortcuts-footer {
     font-size: 11px; color: #64748b;
@@ -787,7 +786,6 @@
   var currentOverlayData = null;
   var flagUserPinCoords = null;
   var flagUserPinMarker = null;
-  var flagTargetPinMarker = null;
 
   // Static Natural Earth GeoJSON index (loaded from ./countries.geo.json with remote CDN fallback)
   var countryBordersByIso = {};
@@ -1181,10 +1179,6 @@
       flagUserPinMarker.remove();
       flagUserPinMarker = null;
     }
-    if (flagTargetPinMarker) {
-      flagTargetPinMarker.remove();
-      flagTargetPinMarker = null;
-    }
     applyOverlayData({
       borderFc: { type: "FeatureCollection", features: [] },
       lineFc: { type: "FeatureCollection", features: [] }
@@ -1472,10 +1466,6 @@
     fitFlagImageToStage();
     ensureFlagStudyMap();
     clearFlagMapLayers();
-
-    flagTargetPinMarker = new maplibregl.Marker({ element: createDotElement("map-dot-target") })
-      .setLngLat([item.lng, item.lat])
-      .addTo(flagStudyMap);
 
     var lineFc = { type: "FeatureCollection", features: [] };
     if (userCoords) {
