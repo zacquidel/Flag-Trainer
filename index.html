@@ -66,9 +66,16 @@
     display: flex; align-items: center; gap: 6px; min-width: 0;
   }
   .flag-controls-row select {
-    background: #0f172a; color: #f8fafc; border: 1px solid #475569;
-    padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;
+    background-color: #0f172a;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 9px center;
+    background-size: 12px 12px;
+    color: #f8fafc; border: 1px solid #475569;
+    padding: 6px 28px 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;
     max-width: 245px; cursor: pointer;
+    -webkit-appearance: none; appearance: none;
+    color-scheme: dark;
   }
   .flag-toggle-wrap { position: relative; display: inline-flex; align-items: center; }
   #btn-flag-map-toggle {
@@ -157,6 +164,16 @@
   }
   #flag-study-map { flex: 1; width: 100%; min-height: 0; background: #0f172a; touch-action: none; }
   #flag-study-map .maplibregl-canvas { cursor: crosshair; }
+  #flag-study-map .maplibregl-ctrl-attrib.maplibregl-compact {
+    margin: 0 6px 6px 0;
+    background: rgba(15, 23, 42, 0.72);
+    color: #cbd5e1;
+    font-size: 10px;
+  }
+  #flag-study-map .maplibregl-ctrl-attrib.maplibregl-compact a { color: #7dd3fc; }
+  #flag-study-map .maplibregl-ctrl-attrib-button {
+    background-color: rgba(248, 250, 252, 0.85);
+  }
   #flag-map-caption {
     background: #0f172a; color: #cbd5e1; font-size: 11px; font-weight: 600;
     padding: 5px 10px; border-top: 1px solid #334155;
@@ -465,7 +482,7 @@
     }
     .flag-controls-row select {
       width: 100%; max-width: none; font-size: 16px;
-      padding: 5px 8px; height: 36px; border-radius: 8px;
+      padding: 5px 28px 5px 10px; height: 36px; border-radius: 8px;
     }
     .flag-toggle-wrap {
       position: static; justify-self: start;
@@ -762,7 +779,7 @@
           <span id="flag-map-status-left">📍 Click the map to place your country pin</span>
           <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
             <span id="flag-map-status-right" style="color:#38bdf8;">🟢 Green Border = Country</span>
-            <button id="btn-map-style" onclick="cycleMapStyle()" title="Switch OpenFreeMap basemap style">🎨 Style: Liberty</button>
+            <button id="btn-map-style" onclick="cycleMapStyle()" title="Switch map basemap style">🎨 Style: Voyager</button>
           </div>
         </div>
       </div>
@@ -1052,11 +1069,12 @@
   ];
 
   var MAP_STYLES = [
-    { name: "Liberty", url: "https://tiles.openfreemap.org/styles/liberty" },
-    { name: "Dark",    url: "https://tiles.openfreemap.org/styles/dark" },
-    { name: "Positron",url: "https://tiles.openfreemap.org/styles/positron" }
+    { name: "Voyager",  url: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",     fallbackUrl: "https://tiles.openfreemap.org/styles/liberty" },
+    { name: "Dark",     url: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json", fallbackUrl: "https://tiles.openfreemap.org/styles/dark" },
+    { name: "Positron", url: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",    fallbackUrl: "https://tiles.openfreemap.org/styles/positron" }
   ];
   var currentMapStyleIdx = 0;
+  var mapStyleFallbackUsed = {};
 
   var PREFS_STORAGE_KEY = "flag_trainer_prefs_v1";
   var STATS_STORAGE_KEY = "flag_trainer_stats_v1";
@@ -1169,7 +1187,10 @@
     var startIdx = (typeof window !== "undefined" && window.location && window.location.protocol === "file:") ? 1 : 0;
     countryBordersPromise = fetchCountryBordersFromUrls(COUNTRY_BORDER_URLS, startIdx)
       .then(function(fc) {
-        if (!fc || !Array.isArray(fc.features)) return;
+        if (!fc || !Array.isArray(fc.features) || fc.features.length === 0) {
+          countryBordersPromise = null;
+          return;
+        }
         for (var i = 0; i < fc.features.length; i++) {
           var feat = fc.features[i];
           if (!feat || !feat.geometry) continue;
@@ -1194,7 +1215,8 @@
         }
       })
       .catch(function() {
-        // Gracefully continue without polygon borders if all sources are unavailable
+        // Allow retry on next reveal if all sources failed transiently
+        countryBordersPromise = null;
       });
     return countryBordersPromise;
   }
@@ -1636,70 +1658,106 @@
     return undefined;
   }
 
+  var pendingMapCameraFn = null;
+  var mapAttribUserToggled = false;
+
+  function collapseMapAttributionControl() {
+    if (mapAttribUserToggled) return;
+    var attrib = document.querySelector("#flag-study-map .maplibregl-ctrl-attrib");
+    if (!attrib) return;
+    attrib.classList.remove("maplibregl-compact-show");
+    if (attrib.hasAttribute("open")) attrib.removeAttribute("open");
+  }
+
+  function getActiveMapStyleUrl(idx) {
+    var st = MAP_STYLES[idx] || MAP_STYLES[0];
+    return (mapStyleFallbackUsed[idx] && st.fallbackUrl) ? st.fallbackUrl : st.url;
+  }
+
   function setupMapOverlayLayers() {
     if (!flagStudyMap) return;
+    try {
+      var style = flagStudyMap.getStyle();
+      if (!style || !Array.isArray(style.layers) || style.layers.length === 0) return;
+    } catch (e) {
+      return;
+    }
     var beforeLabelId = getMapLabelBeforeId();
-    if (!flagStudyMap.getSource("country-border-src")) {
-      flagStudyMap.addSource("country-border-src", {
-        type: "geojson",
-        tolerance: 0,
-        data: { type: "FeatureCollection", features: [] }
-      });
-      flagStudyMap.addLayer({
-        id: "country-border-fill",
-        type: "fill",
-        source: "country-border-src",
-        paint: {
-          "fill-color": ["coalesce", ["get", "color"], "#22c55e"],
-          "fill-opacity": 0.28
-        }
-      }, beforeLabelId);
-      flagStudyMap.addLayer({
-        id: "country-border-line",
-        type: "line",
-        source: "country-border-src",
-        paint: {
-          "line-color": ["coalesce", ["get", "color"], "#22c55e"],
-          "line-width": 3
-        }
-      }, beforeLabelId);
+    try {
+      if (!flagStudyMap.getSource("country-border-src")) {
+        flagStudyMap.addSource("country-border-src", {
+          type: "geojson",
+          tolerance: 0,
+          data: { type: "FeatureCollection", features: [] }
+        });
+      }
+      if (!flagStudyMap.getLayer("country-border-fill")) {
+        flagStudyMap.addLayer({
+          id: "country-border-fill",
+          type: "fill",
+          source: "country-border-src",
+          paint: {
+            "fill-color": ["coalesce", ["get", "color"], "#22c55e"],
+            "fill-opacity": 0.28
+          }
+        }, beforeLabelId);
+      }
+      if (!flagStudyMap.getLayer("country-border-line")) {
+        flagStudyMap.addLayer({
+          id: "country-border-line",
+          type: "line",
+          source: "country-border-src",
+          paint: {
+            "line-color": ["coalesce", ["get", "color"], "#22c55e"],
+            "line-width": 3
+          }
+        }, beforeLabelId);
+      }
+      if (!flagStudyMap.getSource("country-focus-point-src")) {
+        flagStudyMap.addSource("country-focus-point-src", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] }
+        });
+      }
+      if (!flagStudyMap.getLayer("country-focus-ring-layer")) {
+        flagStudyMap.addLayer({
+          id: "country-focus-ring-layer",
+          type: "circle",
+          source: "country-focus-point-src",
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, 10, 5, 13, 9, 15],
+            "circle-color": ["coalesce", ["get", "color"], "#22c55e"],
+            "circle-opacity": 0,
+            "circle-stroke-color": ["coalesce", ["get", "color"], "#22c55e"],
+            "circle-stroke-width": 2.5,
+            "circle-stroke-opacity": 0
+          }
+        }, beforeLabelId);
+      }
+      if (!flagStudyMap.getSource("guess-line-src")) {
+        flagStudyMap.addSource("guess-line-src", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] }
+        });
+      }
+      if (!flagStudyMap.getLayer("guess-line-layer")) {
+        flagStudyMap.addLayer({
+          id: "guess-line-layer",
+          type: "line",
+          source: "guess-line-src",
+          paint: {
+            "line-color": "#facc15",
+            "line-width": 3,
+            "line-dasharray": [2, 2]
+          }
+        }, beforeLabelId);
+      }
+    } catch (e) {
+      return;
     }
-    if (!flagStudyMap.getSource("country-focus-point-src")) {
-      flagStudyMap.addSource("country-focus-point-src", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] }
-      });
-      flagStudyMap.addLayer({
-        id: "country-focus-ring-layer",
-        type: "circle",
-        source: "country-focus-point-src",
-        paint: {
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, 10, 5, 13, 9, 15],
-          "circle-color": ["coalesce", ["get", "color"], "#22c55e"],
-          "circle-opacity": 0,
-          "circle-stroke-color": ["coalesce", ["get", "color"], "#22c55e"],
-          "circle-stroke-width": 2.5,
-          "circle-stroke-opacity": 0
-        }
-      }, beforeLabelId);
-    }
-    if (!flagStudyMap.getSource("guess-line-src")) {
-      flagStudyMap.addSource("guess-line-src", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] }
-      });
-      flagStudyMap.addLayer({
-        id: "guess-line-layer",
-        type: "line",
-        source: "guess-line-src",
-        paint: {
-          "line-color": "#facc15",
-          "line-width": 3,
-          "line-dasharray": [2, 2]
-        }
-      }, beforeLabelId);
-    }
+
     mapStyleReady = true;
+    collapseMapAttributionControl();
     if (currentOverlayData) {
       var bSrc = flagStudyMap.getSource("country-border-src");
       var fSrc = flagStudyMap.getSource("country-focus-point-src");
@@ -1708,6 +1766,11 @@
       if (fSrc) fSrc.setData(currentOverlayData.focusFc || { type: "FeatureCollection", features: [] });
       if (lSrc) lSrc.setData(currentOverlayData.lineFc);
       applyFocusRingPaint(currentOverlayData.focusRingFade || null);
+    }
+    if (typeof pendingMapCameraFn === "function") {
+      var fn = pendingMapCameraFn;
+      pendingMapCameraFn = null;
+      setTimeout(fn, 60);
     }
   }
 
@@ -1735,7 +1798,16 @@
 
   function applyOverlayData(data) {
     currentOverlayData = data;
-    if (!flagStudyMap || !mapStyleReady) {
+    if (!flagStudyMap) {
+      return;
+    }
+    if (!mapStyleReady) {
+      try {
+        if (flagStudyMap.isStyleLoaded()) {
+          setupMapOverlayLayers();
+          return;
+        }
+      } catch (e) {}
       return;
     }
     var bSrc = flagStudyMap.getSource("country-border-src");
@@ -1783,15 +1855,63 @@
     if (!flagStudyMap) {
       flagStudyMap = new maplibregl.Map({
         container: "flag-study-map",
-        style: MAP_STYLES[currentMapStyleIdx].url,
+        style: getActiveMapStyleUrl(currentMapStyleIdx),
         center: [0, 20],
         zoom: 1,
-        attributionControl: true
+        attributionControl: false
       });
+      flagStudyMap.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
       flagStudyMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+      var attribBtn = document.querySelector("#flag-study-map .maplibregl-ctrl-attrib-button");
+      if (attribBtn) {
+        attribBtn.addEventListener("click", function() { mapAttribUserToggled = true; });
+      }
+      collapseMapAttributionControl();
+
+      flagStudyMap.on("resize", function() {
+        collapseMapAttributionControl();
+      });
+      flagStudyMap.on("idle", function() {
+        collapseMapAttributionControl();
+      });
 
       flagStudyMap.on("style.load", function() {
         setupMapOverlayLayers();
+      });
+
+      flagStudyMap.on("styledata", function() {
+        if (!flagStudyMap) return;
+        if (!flagStudyMap.getSource("country-border-src")) {
+          setupMapOverlayLayers();
+        }
+      });
+
+      flagStudyMap.on("styleimagemissing", function(e) {
+        if (!flagStudyMap || !e || !e.id) return;
+        try {
+          if (!flagStudyMap.hasImage(e.id)) {
+            flagStudyMap.addImage(e.id, { width: 1, height: 1, data: new Uint8Array([0, 0, 0, 0]) });
+          }
+        } catch (err) {}
+      });
+
+      flagStudyMap.on("error", function(e) {
+        if (!flagStudyMap || mapStyleReady) return;
+        var st = MAP_STYLES[currentMapStyleIdx];
+        if (st && st.fallbackUrl && !mapStyleFallbackUsed[currentMapStyleIdx]) {
+          mapStyleFallbackUsed[currentMapStyleIdx] = true;
+          mapStyleReady = false;
+          try {
+            flagStudyMap.setStyle(st.fallbackUrl, { diff: false });
+          } catch (err) {}
+        }
+      });
+
+      flagStudyMap.on("dragstart", function() {
+        pendingMapCameraFn = null;
+      });
+      flagStudyMap.on("zoomstart", function(e) {
+        if (e && e.originalEvent) pendingMapCameraFn = null;
       });
 
       flagStudyMap.on("click", function(e) {
@@ -1813,7 +1933,10 @@
       });
     }
     setTimeout(function() {
-      if (flagStudyMap) flagStudyMap.resize();
+      if (flagStudyMap) {
+        flagStudyMap.resize();
+        collapseMapAttributionControl();
+      }
     }, 100);
   }
 
@@ -1825,11 +1948,12 @@
     if (btn) btn.textContent = "🎨 Style: " + st.name;
     if (flagStudyMap) {
       mapStyleReady = false;
-      flagStudyMap.setStyle(st.url, { diff: false });
+      flagStudyMap.setStyle(getActiveMapStyleUrl(currentMapStyleIdx), { diff: false });
     }
   };
 
   function clearFlagMapLayers() {
+    pendingMapCameraFn = null;
     if (flagUserPinMarker) {
       flagUserPinMarker.remove();
       flagUserPinMarker = null;
@@ -2004,12 +2128,12 @@
   }
 
   function getRevealMaxZoom(bbox) {
-    if (!bbox) return 5.2;
+    if (!bbox) return isMobileOrTouch() ? 4.8 : 5.2;
     var maxSpan = Math.max(bbox[1][0] - bbox[0][0], bbox[1][1] - bbox[0][1]);
-    if (maxSpan < 0.08) return 9.2;
-    if (maxSpan < 0.6) return 7.8;
-    if (maxSpan < 3.0) return 6.5;
-    return 5.2;
+    if (maxSpan < 0.08) return isMobileOrTouch() ? 7.2 : 8.5;
+    if (maxSpan < 0.6) return 5.4;
+    if (maxSpan < 3.0) return 5.8;
+    return isMobileOrTouch() ? 4.8 : 5.2;
   }
 
   function getLargestPolygonSpanDeg(geojson, item) {
@@ -2229,9 +2353,12 @@
         lineFc: lineFc
       });
 
-      setTimeout(function() {
+      var applyRevealCamera = function() {
         if (!flagStudyMap || typeof maplibregl === "undefined") return;
+        if (!currentFlagItem || currentFlagItem.name !== testedName) return;
         flagStudyMap.resize();
+        collapseMapAttributionControl();
+        var pad = isMobileOrTouch() ? 18 : 30;
         var camBbox = getCameraFocusBbox(geojson, item);
         if (camBbox) {
           var bounds = new maplibregl.LngLatBounds(camBbox[0], camBbox[1]);
@@ -2240,19 +2367,31 @@
           if (userCoords) {
             bounds.extend([alignLngNear(userCoords.lng, centerLng), userCoords.lat]);
           }
-          flagStudyMap.fitBounds(bounds, {
-            padding: 30,
-            maxZoom: getRevealMaxZoom(camBbox),
-            duration: 450
-          });
+          var targetMaxZoom = getRevealMaxZoom(camBbox);
+          try {
+            flagStudyMap.fitBounds(bounds, {
+              padding: pad,
+              maxZoom: targetMaxZoom,
+              duration: 450
+            });
+          } catch (e) {
+            flagStudyMap.flyTo({ center: [item.lng, item.lat], zoom: targetMaxZoom, duration: 450 });
+          }
         } else if (userCoords) {
           var pinBounds = new maplibregl.LngLatBounds([item.lng, item.lat], [item.lng, item.lat]);
           pinBounds.extend([alignLngNear(userCoords.lng, item.lng), userCoords.lat]);
-          flagStudyMap.fitBounds(pinBounds, { padding: 36, maxZoom: 5.5, duration: 450 });
+          try {
+            flagStudyMap.fitBounds(pinBounds, { padding: isMobileOrTouch() ? 22 : 36, maxZoom: 5.2, duration: 450 });
+          } catch (e) {
+            flagStudyMap.flyTo({ center: [item.lng, item.lat], zoom: 4.5, duration: 450 });
+          }
         } else {
           flagStudyMap.flyTo({ center: [item.lng, item.lat], zoom: 4.5, duration: 450 });
         }
-      }, 90);
+      };
+
+      pendingMapCameraFn = mapStyleReady ? null : applyRevealCamera;
+      setTimeout(applyRevealCamera, 90);
 
       if (onPinEvaluated) onPinEvaluated(directHit, distKm);
     });
