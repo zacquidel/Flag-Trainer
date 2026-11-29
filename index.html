@@ -31,6 +31,13 @@
   }
   .flag-header-bar h1 { margin: 0; font-size: 20px; color: #38bdf8; letter-spacing: 0.5px; }
   .header-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .stat-badge {
+    font-size: 12px; background: #1e293b; border: 1px solid #334155;
+    padding: 4px 9px; border-radius: 6px; font-weight: 700; white-space: nowrap;
+  }
+  #flag-streak-badge { color: #4ade80; }
+  #flag-best-streak-badge { color: #facc15; }
+  #flag-accuracy-badge { color: #38bdf8; }
   .mini-btn {
     background: #1e293b; color: #fff; border: 1px solid #475569;
     padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
@@ -430,7 +437,9 @@
     <div class="flag-header-bar">
       <h1>🏳️ FLAG TRAINER &amp; GEOGRAPHY STUDY SUITE</h1>
       <div class="header-right">
-        <span id="flag-streak-badge" style="font-size:12px; background:#1e293b; border:1px solid #334155; padding:4px 9px; border-radius:6px; color:#4ade80; font-weight:700;">🔥 Streak: 0</span>
+        <span id="flag-streak-badge" class="stat-badge" title="Current consecutive correct answers">🔥 Streak: 0</span>
+        <span id="flag-best-streak-badge" class="stat-badge" title="All-time best consecutive correct streak (saved in browser)">🏆 Best: 0</span>
+        <span id="flag-accuracy-badge" class="stat-badge" title="Study accuracy across graded answers (saved in browser)">🎯 Accuracy: —</span>
         <button id="btn-linear-open" class="mini-btn linear-trigger-btn" type="button" onclick="openLinearModal()" title="Report bugs, create tasks, or view Flag Trainer issues in Linear">
           <span id="linear-conn-dot" class="linear-dot"></span>
           <span>Linear Tasks</span>
@@ -834,6 +843,19 @@
   ];
   var currentMapStyleIdx = 0;
 
+  var PREFS_STORAGE_KEY = "flag_trainer_prefs_v1";
+  var STATS_STORAGE_KEY = "flag_trainer_stats_v1";
+  var SESSION_STORAGE_KEY = "flag_trainer_session_v1";
+  var VALID_DECKS = {
+    "All": true, "SV_Majors": true, "Weakest": true,
+    "Africa": true, "Asia": true, "Europe": true,
+    "North America": true, "Oceania": true, "South America": true
+  };
+  var VALID_MODES = {
+    "smart_study": true, "map_pin": true, "multiple_choice": true,
+    "look_alikes": true, "no_repeats_endless": true
+  };
+
   var flagTrainerMode = "smart_study";
   var flagContinent = "All";
   var flagState = "guessing";
@@ -841,6 +863,11 @@
   var flagCursor = 0;
   var flagSeenCount = 0;
   var flagStreak = 0;
+  var flagBestStreak = 0;
+  var flagTotalCorrect = 0;
+  var flagTotalAnswered = 0;
+  var flagSessionCorrect = 0;
+  var flagSessionAnswered = 0;
   var currentFlagItem = null;
   var currentHintLevel = 0;
   var flagShowMapOnReveal = true;
@@ -1015,10 +1042,161 @@
     updateWeakestDropdownCount();
   }
 
+  function toNonNegativeInt(val) {
+    var n = parseInt(val, 10);
+    return (isFinite(n) && n > 0) ? n : 0;
+  }
+
+  function loadStudyPrefs() {
+    var fallbackAdjusted = false;
+    try {
+      var raw = localStorage.getItem(PREFS_STORAGE_KEY);
+      if (!raw) return;
+      var prefs = JSON.parse(raw);
+      if (!prefs || typeof prefs !== "object") return;
+      if (typeof prefs.continent === "string" && VALID_DECKS[prefs.continent]) {
+        if (prefs.continent === "Weakest" && getMissedFlagsCount() === 0) {
+          flagContinent = "All";
+          fallbackAdjusted = true;
+        } else {
+          flagContinent = prefs.continent;
+        }
+      }
+      if (typeof prefs.mode === "string" && VALID_MODES[prefs.mode]) {
+        flagTrainerMode = prefs.mode;
+      }
+      if (typeof prefs.showMapOnReveal === "boolean") {
+        flagShowMapOnReveal = prefs.showMapOnReveal;
+      }
+      if (typeof prefs.mapStyleIdx === "number" && isFinite(prefs.mapStyleIdx)) {
+        var idx = Math.floor(prefs.mapStyleIdx);
+        if (idx >= 0 && idx < MAP_STYLES.length) {
+          currentMapStyleIdx = idx;
+        }
+      }
+      if (typeof prefs.onboardingBubbleDismissed === "boolean") {
+        flagOnboardingBubbleDismissed = prefs.onboardingBubbleDismissed;
+      }
+    } catch (e) {}
+    if (fallbackAdjusted) {
+      saveStudyPrefs();
+    }
+  }
+
+  function saveStudyPrefs() {
+    try {
+      localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify({
+        continent: flagContinent,
+        mode: flagTrainerMode,
+        showMapOnReveal: flagShowMapOnReveal,
+        mapStyleIdx: currentMapStyleIdx,
+        onboardingBubbleDismissed: flagOnboardingBubbleDismissed
+      }));
+    } catch (e) {}
+  }
+
+  function applyStudyPrefsToUI() {
+    var contSel = document.getElementById("flag-continent-select");
+    if (contSel) contSel.value = flagContinent;
+    var modeSel = document.getElementById("flag-mode-select");
+    if (modeSel) modeSel.value = flagTrainerMode;
+    var mapBtn = document.getElementById("btn-flag-map-toggle");
+    if (mapBtn) {
+      mapBtn.textContent = flagShowMapOnReveal ? "🗺️ Map on Reveal: ON" : "🗺️ Map on Reveal: OFF";
+      mapBtn.className = flagShowMapOnReveal ? "" : "off-state";
+    }
+    var styleBtn = document.getElementById("btn-map-style");
+    var st = MAP_STYLES[currentMapStyleIdx] || MAP_STYLES[0];
+    if (styleBtn && st) {
+      styleBtn.textContent = "🎨 Style: " + st.name;
+    }
+  }
+
+  function loadStudyStats() {
+    try {
+      var raw = localStorage.getItem(STATS_STORAGE_KEY);
+      if (raw) {
+        var stats = JSON.parse(raw);
+        if (stats && typeof stats === "object") {
+          flagBestStreak = toNonNegativeInt(stats.bestStreak);
+          flagTotalAnswered = toNonNegativeInt(stats.totalAnswered);
+          flagTotalCorrect = Math.min(flagTotalAnswered, toNonNegativeInt(stats.totalCorrect));
+        }
+      }
+    } catch (e) {}
+    try {
+      var sessRaw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+      if (sessRaw) {
+        var sess = JSON.parse(sessRaw);
+        if (sess && typeof sess === "object") {
+          flagStreak = toNonNegativeInt(sess.streak);
+          flagSessionAnswered = toNonNegativeInt(sess.sessionAnswered);
+          flagSessionCorrect = Math.min(flagSessionAnswered, toNonNegativeInt(sess.sessionCorrect));
+          if (flagStreak > flagBestStreak) {
+            flagBestStreak = flagStreak;
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  function saveStudyStats() {
+    try {
+      localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify({
+        bestStreak: flagBestStreak,
+        totalCorrect: flagTotalCorrect,
+        totalAnswered: flagTotalAnswered
+      }));
+    } catch (e) {}
+    try {
+      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+        streak: flagStreak,
+        sessionCorrect: flagSessionCorrect,
+        sessionAnswered: flagSessionAnswered
+      }));
+    } catch (e) {}
+  }
+
+  function updateStudyStatsBadges() {
+    var sb = document.getElementById("flag-streak-badge");
+    if (sb) sb.textContent = "🔥 Streak: " + flagStreak;
+
+    var bestEl = document.getElementById("flag-best-streak-badge");
+    if (bestEl) bestEl.textContent = "🏆 Best: " + flagBestStreak;
+
+    var accEl = document.getElementById("flag-accuracy-badge");
+    if (accEl) {
+      var allPct = flagTotalAnswered > 0 ? Math.round((flagTotalCorrect / flagTotalAnswered) * 100) : null;
+      var sessPct = flagSessionAnswered > 0 ? Math.round((flagSessionCorrect / flagSessionAnswered) * 100) : null;
+      if (allPct === null && sessPct === null) {
+        accEl.textContent = "🎯 Accuracy: —";
+        accEl.title = "Study accuracy across graded answers (Smart Study, Multiple Choice, Map Pinning)";
+      } else if (sessPct !== null && flagTotalAnswered > flagSessionAnswered) {
+        accEl.textContent = "🎯 Acc: " + sessPct + "% (" + allPct + "% all)";
+        accEl.title = "Session: " + flagSessionCorrect + "/" + flagSessionAnswered + " (" + sessPct + "%) · All-Time: " + flagTotalCorrect + "/" + flagTotalAnswered + " (" + allPct + "%)";
+      } else if (allPct !== null) {
+        accEl.textContent = "🎯 Accuracy: " + allPct + "%";
+        accEl.title = flagSessionAnswered > 0
+          ? ("Session & All-Time: " + flagTotalCorrect + "/" + flagTotalAnswered + " (" + allPct + "%)")
+          : ("All-Time: " + flagTotalCorrect + "/" + flagTotalAnswered + " (" + allPct + "%) · No graded answers this session yet");
+      } else {
+        accEl.textContent = "🎯 Accuracy: " + sessPct + "%";
+        accEl.title = "Session: " + flagSessionCorrect + "/" + flagSessionAnswered + " (" + sessPct + "%)";
+      }
+    }
+  }
+
   function recordFlagOutcome(nationName, isMastered) {
     var mapObj = getMissedFlagsMap();
+    flagTotalAnswered++;
+    flagSessionAnswered++;
     if (isMastered) {
       flagStreak++;
+      if (flagStreak > flagBestStreak) {
+        flagBestStreak = flagStreak;
+      }
+      flagTotalCorrect++;
+      flagSessionCorrect++;
       if (mapObj[nationName]) {
         mapObj[nationName]--;
         if (mapObj[nationName] <= 0) delete mapObj[nationName];
@@ -1029,8 +1207,8 @@
       mapObj[nationName] = (Number(mapObj[nationName]) || 0) + 1;
       saveMissedFlagsMap(mapObj);
     }
-    var sb = document.getElementById("flag-streak-badge");
-    if (sb) sb.textContent = "🔥 Streak: " + flagStreak;
+    saveStudyStats();
+    updateStudyStatsBadges();
   }
 
   var flagToastTimer = null;
@@ -1109,6 +1287,7 @@
         flagContinent = "All";
         var contSel = document.getElementById("flag-continent-select");
         if (contSel) contSel.value = "All";
+        saveStudyPrefs();
         showFlagToast("🎉 All Missed / Weakest Flags mastered! Switched back to All World (195).", "success");
       }
       for (var j = 0; j < RAW_FLAG_NATIONS.length; j++) {
@@ -1348,6 +1527,7 @@
 
   window.cycleMapStyle = function() {
     currentMapStyleIdx = (currentMapStyleIdx + 1) % MAP_STYLES.length;
+    saveStudyPrefs();
     var st = MAP_STYLES[currentMapStyleIdx];
     var btn = document.getElementById("btn-map-style");
     if (btn) btn.textContent = "🎨 Style: " + st.name;
@@ -1778,6 +1958,7 @@
   window.toggleFlagMapOnReveal = function() {
     flagShowMapOnReveal = !flagShowMapOnReveal;
     dismissFlagOnboardingBubble();
+    saveStudyPrefs();
     var btn = document.getElementById("btn-flag-map-toggle");
     if (btn) {
       btn.textContent = flagShowMapOnReveal ? "🗺️ Map on Reveal: ON" : "🗺️ Map on Reveal: OFF";
@@ -1801,6 +1982,7 @@
       flagOnboardingBubbleDismissed = true;
       var b = document.getElementById("flag-map-onboard-bubble");
       if (b) b.style.display = "none";
+      saveStudyPrefs();
     }
   }
   window.dismissFlagOnboardingBubble = dismissFlagOnboardingBubble;
@@ -2189,10 +2371,13 @@
     }
     hideFlagToast();
     flagContinent = newContinent;
+    saveStudyPrefs();
     startFlagTrainerRun(flagTrainerMode);
   };
 
   window.changeFlagTrainerMode = function(newMode) {
+    flagTrainerMode = newMode;
+    saveStudyPrefs();
     startFlagTrainerRun(newMode);
   };
 
@@ -2473,11 +2658,15 @@
     var deckLabel = contSel && contSel.selectedIndex >= 0 ? contSel.options[contSel.selectedIndex].text : flagContinent;
     var mapStyleName = (MAP_STYLES[currentMapStyleIdx] && MAP_STYLES[currentMapStyleIdx].name) || "Liberty";
 
+    var accSummary = flagTotalAnswered > 0
+      ? (Math.round((flagTotalCorrect / flagTotalAnswered) * 100) + "% (" + flagTotalCorrect + "/" + flagTotalAnswered + ")")
+      : "—";
+
     if (forPreview) {
       var cardText = currentFlagItem
         ? (flagState === "revealed" ? (currentFlagItem.name + " (" + currentFlagItem.iso2 + ")") : "Active card (hidden until revealed)")
         : "None";
-      return "Deck: " + flagContinent + " · Mode: " + flagTrainerMode + " · Card: " + cardText + " · Streak: " + flagStreak;
+      return "Deck: " + flagContinent + " · Mode: " + flagTrainerMode + " · Card: " + cardText + " · Streak: " + flagStreak + " (Best: " + flagBestStreak + ") · Acc: " + accSummary;
     }
 
     var lines = [
@@ -2490,7 +2679,7 @@
       "- **Active Flag:** " + (currentFlagItem ? (currentFlagItem.name + " (`" + currentFlagItem.iso2 + "`, " + currentFlagItem.region + ")") : "None"),
       "- **Hint Level:** " + currentHintLevel + " / 4",
       "- **Map on Reveal:** " + (flagShowMapOnReveal ? "ON" : "OFF") + " (Style: " + mapStyleName + ")",
-      "- **Streak:** " + flagStreak + " | **Viewport:** " + window.innerWidth + "x" + window.innerHeight
+      "- **Streak:** " + flagStreak + " (Best: " + flagBestStreak + ") | **Accuracy:** " + accSummary + " | **Viewport:** " + window.innerWidth + "x" + window.innerHeight
     ];
     return lines.join("\n");
   }
@@ -2786,11 +2975,16 @@
     }
   }
 
-  // Boot immediately in Smart Study mode & pre-load static country borders
+  // Boot using persisted preferences & stats, and pre-load static country borders
   loadStaticCountryBorders();
+  updateWeakestDropdownCount();
+  loadStudyPrefs();
+  loadStudyStats();
+  applyStudyPrefsToUI();
+  updateStudyStatsBadges();
   var onboardBubble = document.getElementById("flag-map-onboard-bubble");
-  if (onboardBubble) onboardBubble.style.display = "block";
-  startFlagTrainerRun("smart_study");
+  if (onboardBubble) onboardBubble.style.display = flagOnboardingBubbleDismissed ? "none" : "block";
+  startFlagTrainerRun(flagTrainerMode);
   initLinearOnBoot();
 </script>
 </body>
