@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flag Trainer &amp; Geography Study Suite</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.6.1/maplibre-gl.css" />
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    width: 100%; min-height: 100%; margin: 0; padding: 0;
+    background: radial-gradient(circle at center, #0f172a 0%, #090d16 100%);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: #f8fafc;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .page-wrap {
+    width: 100%; min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .flag-card {
+    background: #0f172a; border: 2px solid #334155; border-radius: 18px;
+    padding: 24px 30px; width: 980px; max-width: 100%;
+    color: #f8fafc; box-shadow: 0 15px 50px rgba(0,0,0,0.85); text-align: center;
+    display: flex; flex-direction: column; gap: 14px; position: relative;
+  }
+  .flag-header-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid #334155; padding-bottom: 12px; flex-wrap: wrap; gap: 10px;
+  }
+  .flag-header-bar h1 { margin: 0; font-size: 20px; color: #38bdf8; letter-spacing: 0.5px; }
+  .header-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .mini-btn {
+    background: #1e293b; color: #fff; border: 1px solid #475569;
+    padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .mini-btn:hover { background: #334155; border-color: #38bdf8; }
+
+  .flag-controls-row {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #1e293b; padding: 10px 16px; border-radius: 10px; border: 1px solid #334155;
+    font-size: 12px; color: #94a3b8; flex-wrap: wrap; gap: 10px 14px; position: relative;
+  }
+  .flag-controls-row select {
+    background: #0f172a; color: #f8fafc; border: 1px solid #475569;
+    padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;
+    max-width: 245px; cursor: pointer;
+  }
+  .flag-toggle-wrap { position: relative; display: inline-flex; align-items: center; }
+  #btn-flag-map-toggle {
+    background: #0f172a; color: #38bdf8; border: 1px solid #38bdf8;
+    padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;
+    transition: all 0.15s ease; white-space: nowrap;
+  }
+  #btn-flag-map-toggle.off-state {
+    color: #94a3b8; border-color: #475569; background: #1e293b;
+  }
+  #flag-map-onboard-bubble {
+    position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%);
+    width: 300px; background: #0284c7; color: #ffffff; padding: 10px 14px; border-radius: 8px;
+    font-size: 12px; font-weight: 600; line-height: 1.4; text-align: left;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.9); border: 1px solid #7dd3fc;
+    z-index: 50; display: none; pointer-events: none;
+  }
+  #flag-map-onboard-bubble::before {
+    content: ""; position: absolute; top: -7px; left: 50%; transform: translateX(-50%);
+    border-width: 0 7px 7px 7px; border-style: solid;
+    border-color: transparent transparent #7dd3fc transparent;
+  }
+
+  .flag-work-area {
+    display: flex; gap: 12px; align-items: stretch; justify-content: center;
+    min-height: 290px;
+  }
+  .flag-stage {
+    flex: 1; background: #1e293b; border: 2px solid #334155; border-radius: 14px;
+    height: 290px; display: flex; align-items: center; justify-content: center;
+    padding: 14px; position: relative; overflow: hidden;
+  }
+  #flag-img {
+    max-width: 100%; max-height: 100%; object-fit: contain;
+    border-radius: 4px; box-shadow: 0 8px 25px rgba(0,0,0,0.65);
+  }
+  #flag-loading {
+    color: #94a3b8; font-size: 14px; font-weight: 600; position: absolute; padding: 12px;
+  }
+  #flag-map-panel {
+    flex: 1.25; background: #1e293b; border: 2px solid #334155; border-radius: 14px;
+    height: 290px; display: none; flex-direction: column; overflow: hidden; position: relative;
+  }
+  #flag-study-map { flex: 1; width: 100%; min-height: 0; background: #0f172a; }
+  #flag-study-map .maplibregl-canvas { cursor: crosshair; }
+  #flag-map-caption {
+    background: #0f172a; color: #cbd5e1; font-size: 11px; font-weight: 600;
+    padding: 5px 10px; border-top: 1px solid #334155;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  #btn-map-style {
+    background: #1e293b; color: #cbd5e1; border: 1px solid #475569;
+    padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  #btn-map-style:hover { border-color: #38bdf8; color: #38bdf8; }
+
+  #flag-hints-drawer {
+    background: rgba(15, 23, 42, 0.85); border: 1px dashed #38bdf8; border-radius: 8px;
+    padding: 6px 12px; font-size: 12px; color: #e2e8f0; display: none;
+    flex-wrap: wrap; gap: 6px 14px; justify-content: center; align-items: center;
+  }
+  .hint-chip {
+    background: #1e293b; border: 1px solid #475569; padding: 3px 9px;
+    border-radius: 6px; color: #38bdf8; font-weight: 600;
+  }
+  #flag-mc-grid {
+    display: none; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .mc-choice-btn {
+    background: #1e293b; color: #f8fafc; border: 1px solid #475569;
+    padding: 11px 14px; border-radius: 9px; font-size: 14px; font-weight: 700;
+    cursor: pointer; text-align: left; transition: all 0.12s ease;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .mc-choice-btn:hover:not(:disabled) { background: #334155; border-color: #38bdf8; }
+  .mc-choice-btn.mc-correct { background: #16a34a !important; border-color: #4ade80 !important; color: #fff; }
+  .mc-choice-btn.mc-wrong { background: #dc2626 !important; border-color: #f87171 !important; color: #fff; }
+
+  .flag-answer-box {
+    min-height: 62px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: rgba(30, 41, 59, 0.65); border-radius: 10px;
+    border: 1px solid #334155; padding: 8px 14px;
+  }
+  #flag-nation-name {
+    font-size: 23px; font-weight: 800; color: #facc15; letter-spacing: 0.4px;
+  }
+  #flag-nation-sub {
+    font-size: 12px; color: #38bdf8; font-weight: 600; margin-top: 2px;
+  }
+  #flag-twin-box {
+    font-size: 11.5px; color: #fde047; background: rgba(234, 179, 8, 0.12);
+    border: 1px solid rgba(250, 204, 21, 0.4); border-radius: 6px;
+    padding: 4px 10px; margin-top: 5px; display: none; max-width: 95%;
+  }
+
+  .flag-action-row {
+    display: flex; gap: 10px; align-items: stretch; width: 100%;
+  }
+  #btn-flag-hint {
+    background: #1e293b; color: #facc15; border: 1px solid #eab308;
+    padding: 14px 18px; font-size: 14px; font-weight: 800; border-radius: 12px;
+    cursor: pointer; white-space: nowrap; transition: all 0.15s ease;
+  }
+  #btn-flag-hint:hover:not(:disabled) { background: #334155; }
+  #btn-flag-hint:disabled { opacity: 0.4; cursor: not-allowed; border-color: #475569; color: #94a3b8; }
+  #btn-flag-again {
+    background: #dc2626; color: #ffffff; border: 1px solid #f87171;
+    padding: 14px 20px; font-size: 15px; font-weight: 800; border-radius: 12px;
+    cursor: pointer; display: none; white-space: nowrap;
+  }
+  #btn-flag-again:hover { background: #b91c1c; }
+  #btn-flag-action {
+    flex: 1; padding: 15px 22px; font-size: 17px; font-weight: 800;
+    border: none; border-radius: 12px; cursor: pointer;
+    background: #0284c7; color: #ffffff;
+    box-shadow: 0 6px 20px rgba(2, 132, 199, 0.4);
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+  #btn-flag-action:hover:not(:disabled) { transform: translateY(-1px); }
+  #btn-flag-action:disabled { background: #475569; color: #94a3b8; box-shadow: none; cursor: not-allowed; }
+  #btn-flag-action.next-state {
+    background: #22c55e;
+    box-shadow: 0 6px 20px rgba(34, 197, 94, 0.4);
+  }
+
+  .map-dot-pin {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 3px solid #ffffff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.65);
+  }
+  .map-dot-user { background: #38bdf8; }
+  .map-dot-target { background: #22c55e; }
+
+  .shortcuts-footer {
+    font-size: 11px; color: #64748b;
+    display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;
+  }
+
+  @media (max-width: 760px) {
+    .flag-card { padding: 16px; }
+    .flag-work-area { flex-direction: column; }
+    .flag-stage { height: 210px; }
+    #flag-map-panel { height: 260px; }
+    #flag-mc-grid { grid-template-columns: 1fr; }
+    .flag-action-row { flex-wrap: wrap; }
+    #btn-flag-hint, #btn-flag-again { flex: 1; }
+    #btn-flag-action { width: 100%; }
+  }
+
+  /* Linear Task Tracking UI */
+  .linear-trigger-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 11px; transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .linear-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #64748b; display: inline-block; flex-shrink: 0;
+  }
+  .linear-dot.connected { background: #4ade80; box-shadow: 0 0 6px rgba(74, 222, 128, 0.7); }
+
+  #linear-modal-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  #linear-modal-overlay.open { display: flex; }
+  .linear-modal {
+    background: #0f172a; border: 1px solid #334155; border-radius: 16px;
+    width: 580px; max-width: 100%; max-height: calc(100vh - 32px);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+    display: flex; flex-direction: column; overflow: hidden; text-align: left;
+    color: #f8fafc;
+  }
+  .linear-modal-header {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 14px 18px; border-bottom: 1px solid #1e293b; background: #0b1222;
+  }
+  .linear-modal-title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .linear-modal-title-wrap h2 { margin: 0; font-size: 15px; font-weight: 700; color: #f8fafc; }
+  .linear-ws-pill {
+    font-size: 11px; font-weight: 600; color: #38bdf8;
+    background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3);
+    padding: 2px 8px; border-radius: 999px; display: none;
+  }
+  .linear-header-actions { display: flex; align-items: center; gap: 6px; }
+  .linear-icon-btn {
+    background: #1e293b; color: #cbd5e1; border: 1px solid #334155;
+    border-radius: 6px; padding: 4px 9px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .linear-icon-btn:hover { background: #334155; color: #f8fafc; border-color: #475569; }
+
+  .linear-modal-body {
+    padding: 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+  }
+  .linear-settings-box {
+    background: #1e293b; border: 1px solid #334155; border-radius: 10px;
+    padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .linear-settings-box.hidden { display: none; }
+  .linear-hint-text { font-size: 11.5px; color: #94a3b8; line-height: 1.45; margin: 0; }
+  .linear-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .linear-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .linear-field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+  .linear-field label { font-size: 11.5px; font-weight: 600; color: #cbd5e1; }
+  .linear-input, .linear-textarea, .linear-select {
+    width: 100%; background: #0f172a; color: #f8fafc;
+    border: 1px solid #475569; border-radius: 7px;
+    padding: 8px 10px; font-size: 13px; font-family: inherit;
+  }
+  .linear-input:focus, .linear-textarea:focus, .linear-select:focus {
+    outline: none; border-color: #38bdf8;
+  }
+  .linear-textarea { min-height: 82px; resize: vertical; line-height: 1.45; }
+
+  .linear-tabs {
+    display: flex; gap: 6px; border-bottom: 1px solid #1e293b; padding-bottom: 10px;
+  }
+  .linear-tab-btn {
+    background: transparent; color: #94a3b8; border: 1px solid transparent;
+    padding: 6px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .linear-tab-btn:hover { color: #f8fafc; background: #1e293b; }
+  .linear-tab-btn.active {
+    background: #1e293b; color: #38bdf8; border-color: #334155;
+  }
+
+  .linear-ctx-box {
+    display: flex; align-items: flex-start; gap: 8px;
+    background: rgba(30, 41, 59, 0.6); border: 1px solid #334155;
+    border-radius: 8px; padding: 8px 10px; font-size: 12px; color: #cbd5e1;
+  }
+  .linear-ctx-box input { margin-top: 2px; cursor: pointer; }
+  .linear-ctx-preview { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+
+  .linear-primary-btn {
+    background: #0284c7; color: #ffffff; border: none; border-radius: 8px;
+    padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .linear-primary-btn:hover:not(:disabled) { background: #0369a1; }
+  .linear-primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .linear-danger-btn {
+    background: transparent; color: #f87171; border: 1px solid rgba(248, 113, 113, 0.4);
+    border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .linear-danger-btn:hover { background: rgba(220, 38, 38, 0.15); }
+
+  .linear-status-msg {
+    font-size: 12px; padding: 8px 11px; border-radius: 8px; display: none; line-height: 1.45;
+  }
+  .linear-status-msg.ok {
+    display: block; background: rgba(22, 163, 74, 0.15);
+    border: 1px solid rgba(74, 222, 128, 0.4); color: #86efac;
+  }
+  .linear-status-msg.err {
+    display: block; background: rgba(220, 38, 38, 0.15);
+    border: 1px solid rgba(248, 113, 113, 0.4); color: #fca5a5;
+  }
+  .linear-status-msg a { color: #38bdf8; font-weight: 700; text-decoration: underline; }
+
+  .linear-issue-list { display: flex; flex-direction: column; gap: 8px; }
+  .linear-issue-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    background: #1e293b; border: 1px solid #334155; border-radius: 8px;
+    padding: 9px 11px; font-size: 12.5px;
+  }
+  .linear-issue-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+  .linear-issue-top { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .linear-issue-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #94a3b8; font-weight: 700; }
+  .linear-issue-link { color: #f8fafc; font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .linear-issue-link:hover { color: #38bdf8; text-decoration: underline; }
+  .linear-state-select {
+    background: #0f172a; color: #e2e8f0; border: 1px solid #475569;
+    border-radius: 6px; padding: 4px 7px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 560px) {
+    .linear-grid-2 { grid-template-columns: 1fr; }
+    .linear-issue-row { flex-direction: column; align-items: stretch; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-wrap">
+  <div class="flag-card">
+    <div class="flag-header-bar">
+      <h1>🏳️ FLAG TRAINER &amp; GEOGRAPHY STUDY SUITE</h1>
+      <div class="header-right">
+        <span id="flag-streak-badge" style="font-size:12px; background:#1e293b; border:1px solid #334155; padding:4px 9px; border-radius:6px; color:#4ade80; font-weight:700;">🔥 Streak: 0</span>
+        <button id="btn-linear-open" class="mini-btn linear-trigger-btn" type="button" onclick="openLinearModal()" title="Report bugs, create tasks, or view Flag Trainer issues in Linear">
+          <span id="linear-conn-dot" class="linear-dot"></span>
+          <span>Linear Tasks</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="flag-controls-row">
+      <div style="display:flex; align-items:center; gap:6px;">
+        <span>Deck:</span>
+        <select id="flag-continent-select" onchange="changeFlagContinent(this.value)">
+          <option value="All" selected>🌍 All World (195)</option>
+          <option value="SV_Majors">🚗 Street View Majors (90)</option>
+          <option value="Weakest" id="opt-flag-weakest">🔴 My Missed / Weakest Flags (0)</option>
+          <option value="Africa">🌍 Africa (54)</option>
+          <option value="Asia">🌏 Asia (47)</option>
+          <option value="Europe">🌍 Europe (45)</option>
+          <option value="North America">🌎 North America (23)</option>
+          <option value="Oceania">🌏 Oceania (14)</option>
+          <option value="South America">🌎 South America (12)</option>
+        </select>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <span>Mode:</span>
+        <select id="flag-mode-select" onchange="changeFlagTrainerMode(this.value)">
+          <option value="smart_study" selected>🧠 Smart Study (Spaced Repetition)</option>
+          <option value="map_pin">🗺️ Flag-to-Map Pinning (Find Country)</option>
+          <option value="multiple_choice">🎛️ 4-Way Multiple Choice Quiz</option>
+          <option value="look_alikes">👯 Look-Alike Twins &amp; Clusters</option>
+          <option value="no_repeats_endless" id="opt-flag-endless-nr">♾️ Classic Deck Sweep (No Repeats)</option>
+        </select>
+      </div>
+      <div class="flag-toggle-wrap">
+        <button id="btn-flag-map-toggle" onclick="toggleFlagMapOnReveal()" title="Toggle whether revealing a flag automatically displays its location and highlighted country border shape on the world map.">
+          🗺️ Map on Reveal: ON
+        </button>
+        <div id="flag-map-onboard-bubble">
+          💡 <b>Study Tip:</b> With <b>Map on Reveal ON</b>, revealing a flag also shows its location &amp; highlights the country's border shape on the map! Click here anytime to toggle.
+        </div>
+      </div>
+      <div id="flag-progress-badge" style="color:#38bdf8; font-weight:700;">Card 1 / 195</div>
+    </div>
+
+    <div class="flag-work-area">
+      <div class="flag-stage">
+        <div id="flag-loading">⏳ Loading Flag...</div>
+        <img id="flag-img" src="" alt="Nation Flag" style="display:none;" />
+      </div>
+
+      <div id="flag-map-panel">
+        <div id="flag-study-map"></div>
+        <div id="flag-map-caption">
+          <span id="flag-map-status-left">📍 Click the map to place your country pin</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span id="flag-map-status-right" style="color:#38bdf8;">🟢 Green Border = Country</span>
+            <button id="btn-map-style" onclick="cycleMapStyle()" title="Switch OpenFreeMap basemap style">🎨 Style: Liberty</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="flag-hints-drawer"></div>
+
+    <div id="flag-mc-grid">
+      <button class="mc-choice-btn" id="mc-btn-0" onclick="submitFlagMcChoice(0)"></button>
+      <button class="mc-choice-btn" id="mc-btn-1" onclick="submitFlagMcChoice(1)"></button>
+      <button class="mc-choice-btn" id="mc-btn-2" onclick="submitFlagMcChoice(2)"></button>
+      <button class="mc-choice-btn" id="mc-btn-3" onclick="submitFlagMcChoice(3)"></button>
+    </div>
+
+    <div class="flag-answer-box">
+      <div id="flag-nation-name" style="color:#64748b; font-size:16px; font-weight:600;">Make your mental guess, use 💡 Hint (H), or click Reveal!</div>
+      <div id="flag-nation-sub"></div>
+      <div id="flag-twin-box"></div>
+    </div>
+
+    <div class="flag-action-row">
+      <button id="btn-flag-hint" onclick="triggerProgressiveFlagHint()" title="Reveal progressive clues: 1. Sub-Region, 2. Capital City, 3. First Letter, 4. Partial Spelling (Shortcut: H)">💡 Hint 0/4 (H)</button>
+      <button id="btn-flag-again" onclick="gradeFlagCard(false)" title="Re-insert this flag 4 cards deeper into your study deck and save to My Missed Flags (Shortcut: R)">🔴 Study Again (R)</button>
+      <button id="btn-flag-action" onclick="handleFlagMainButton()">👁️ Reveal Nation (Space)</button>
+    </div>
+
+    <div class="shortcuts-footer">
+      <span><b>Space / Enter:</b> Reveal / Next</span>
+      <span><b>H:</b> Progressive Hint</span>
+      <span><b>R:</b> Study Again (Smart Study)</span>
+      <span><b>1–4:</b> Multiple Choice</span>
+    </div>
+  </div>
+</div>
+
+<div id="linear-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="linear-modal-title" onclick="if (event.target === this) closeLinearModal()">
+  <div class="linear-modal">
+    <div class="linear-modal-header">
+      <div class="linear-modal-title-wrap">
+        <h2 id="linear-modal-title">Linear Task Tracker</h2>
+        <span id="linear-ws-pill" class="linear-ws-pill"></span>
+      </div>
+      <div class="linear-header-actions">
+        <button id="btn-linear-settings-toggle" class="linear-icon-btn" type="button" onclick="toggleLinearSettings()" title="Linear API Key & Workspace Settings">⚙ Settings</button>
+        <button class="linear-icon-btn" type="button" onclick="closeLinearModal()" aria-label="Close Linear modal">✕</button>
+      </div>
+    </div>
+
+    <div class="linear-modal-body">
+      <div id="linear-settings-box" class="linear-settings-box">
+        <p class="linear-hint-text">
+          Connect with a Linear Personal API Key (<b>Settings → Security &amp; access → Personal API keys</b>).
+          Your key is stored <b>only in this browser's localStorage</b> and sent directly to <code>api.linear.app</code>—never hardcoded in this file.
+        </p>
+        <div class="linear-row">
+          <input id="linear-api-key-input" class="linear-input" type="password" placeholder="lin_api_..." autocomplete="off" style="flex:1; min-width:180px;" />
+          <button id="btn-linear-connect" class="linear-primary-btn" type="button" onclick="connectLinearFromInput()">Connect</button>
+          <button id="btn-linear-disconnect" class="linear-danger-btn" type="button" onclick="disconnectLinear()" style="display:none;">Disconnect</button>
+        </div>
+        <div id="linear-target-selectors" class="linear-grid-2" style="display:none;">
+          <div class="linear-field">
+            <label for="linear-team-select">Team</label>
+            <select id="linear-team-select" class="linear-select" onchange="onLinearTargetChange()"></select>
+          </div>
+          <div class="linear-field">
+            <label for="linear-project-select">Project</label>
+            <select id="linear-project-select" class="linear-select" onchange="onLinearTargetChange()"></select>
+          </div>
+        </div>
+        <div id="linear-settings-status" class="linear-status-msg"></div>
+      </div>
+
+      <div id="linear-workspace-ui" style="display:none; flex-direction:column; gap:12px;">
+        <div class="linear-tabs">
+          <button id="linear-tab-create" class="linear-tab-btn active" type="button" onclick="switchLinearTab('create')">+ New Issue</button>
+          <button id="linear-tab-list" class="linear-tab-btn" type="button" onclick="switchLinearTab('list')">Project Issues</button>
+        </div>
+
+        <form id="linear-create-panel" onsubmit="submitLinearIssueForm(event)" style="display:flex; flex-direction:column; gap:11px;">
+          <div class="linear-field">
+            <label for="linear-issue-title">Title</label>
+            <input id="linear-issue-title" class="linear-input" type="text" placeholder="e.g., Fix flag border highlight for Indonesia" required />
+          </div>
+          <div class="linear-field">
+            <label for="linear-issue-desc">Description (Markdown)</label>
+            <textarea id="linear-issue-desc" class="linear-textarea" placeholder="Steps to reproduce, expected behavior, or task notes..."></textarea>
+          </div>
+          <div class="linear-grid-2">
+            <div class="linear-field">
+              <label for="linear-issue-label">Label</label>
+              <select id="linear-issue-label" class="linear-select">
+                <option value="">None</option>
+              </select>
+            </div>
+            <div class="linear-field">
+              <label for="linear-issue-priority">Priority</label>
+              <select id="linear-issue-priority" class="linear-select">
+                <option value="0">No Priority</option>
+                <option value="1">Urgent</option>
+                <option value="2">High</option>
+                <option value="3" selected>Medium</option>
+                <option value="4">Low</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="linear-ctx-box">
+            <input id="linear-attach-context" type="checkbox" checked />
+            <div>
+              <div><b>Attach current Flag Trainer context</b></div>
+              <div id="linear-ctx-preview" class="linear-ctx-preview"></div>
+            </div>
+          </label>
+
+          <div id="linear-create-status" class="linear-status-msg"></div>
+
+          <div class="linear-row" style="justify-content:flex-end;">
+            <button id="btn-linear-submit" class="linear-primary-btn" type="submit">Create Linear Issue</button>
+          </div>
+        </form>
+
+        <div id="linear-list-panel" style="display:none; flex-direction:column; gap:10px;">
+          <div class="linear-row" style="justify-content:space-between;">
+            <select id="linear-list-filter" class="linear-select" style="width:auto;" onchange="refreshLinearIssues()">
+              <option value="open" selected>Open Issues</option>
+              <option value="all">All Issues</option>
+            </select>
+            <button class="linear-icon-btn" type="button" onclick="refreshLinearIssues()">↻ Refresh</button>
+          </div>
+          <div id="linear-list-status" class="linear-status-msg"></div>
+          <div id="linear-issue-list" class="linear-issue-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.6.1/maplibre-gl.js"></script>
+<script>
+  // Schema: [0:Name, 1:Continent, 2:ISO2, 3:Capital, 4:Lat, 5:Lng, 6:SubRegion, 7:SV_Major(1/0), 8:TwinGroup, 9:TwinNote]
+  var RAW_FLAG_NATIONS = [
+    ["Afghanistan", "Asia", "af", "Kabul", 33.93, 67.71, "South/Central Asia", 0, "", ""],
+    ["Albania", "Europe", "al", "Tirana", 41.15, 20.17, "Southeastern Europe (Balkans)", 1, "Red & Black Eagles", "Double-headed black eagle on solid red; compare Montenegro (gold border & gold eagle)."],
+    ["Algeria", "Africa", "dz", "Algiers", 28.03, 1.66, "North Africa (Maghreb)", 0, "Crescent & Star", "Vertical green/white halves with red crescent & star; compare Pakistan (dark green with white hoist stripe)."],
+    ["Andorra", "Europe", "ad", "Andorra la Vella", 42.55, 1.6, "Southwestern Europe (Pyrenees)", 1, "Blue-Yellow-Red Vertical", "Blue-yellow-red vertical tricolor WITH coat of arms; compare Moldova (brown eagle), Chad & Romania (no crest)."],
+    ["Angola", "Africa", "ao", "Luanda", -11.2, 17.87, "Southern/Central Africa", 0, "", "Red over black with golden machete, gear wheel & star."],
+    ["Antigua and Barbuda", "North America", "ag", "Saint John's", 17.06, -61.8, "Caribbean", 0, "", "Red framing a V-shaped black/blue/white rising sun over sea."],
+    ["Argentina", "South America", "ar", "Buenos Aires", -38.42, -63.62, "Southern Cone", 1, "Blue-White-Blue Stripes", "Light blue-white-light blue with golden Sun of May; compare Uruguay (9 stripes) & Central American flags."],
+    ["Armenia", "Asia", "am", "Yerevan", 40.07, 45.04, "Caucasus (Western Asia)", 0, "Red-Blue-Orange", "Horizontal red-blue-orange; compare Colombia/Venezuela/Ecuador (yellow on top) & Lithuania."],
+    ["Australia", "Oceania", "au", "Canberra", -25.27, 133.78, "Australasia", 1, "Southern Cross & Union Jack", "Blue ensign with large 7-pointed white Commonwealth Star + 5 white Southern Cross stars; compare New Zealand (4 red stars)."],
+    ["Austria", "Europe", "at", "Vienna", 47.52, 14.55, "Central Europe", 1, "Red-White-Red Stripes", "Equal red-white-red horizontal bands; compare Latvia (darker carmine red, narrow white stripe) & Peru (vertical)."],
+    ["Azerbaijan", "Asia", "az", "Baku", 40.14, 47.58, "Caucasus (Western Asia)", 0, "", "Horizontal blue-red-green with white crescent and 8-pointed star."],
+    ["Bahamas", "North America", "bs", "Nassau", 25.03, -77.4, "Caribbean (Lucayan)", 0, "", "Aquamarine-gold-aquamarine horizontal stripes with black hoist triangle."],
+    ["Bahrain", "Asia", "bh", "Manama", 26.07, 50.56, "Persian Gulf (Middle East)", 0, "Serrated Gulf Flags", "Bright red with 5 white serrated points; compare Qatar (maroon/burgundy with 9 serrated points)."],
+    ["Bangladesh", "Asia", "bd", "Dhaka", 23.68, 90.36, "South Asia", 1, "Circle on Solid Field", "Dark green field with off-center red disc; compare Japan (white field) & Palau (sky-blue field, yellow disc)."],
+    ["Barbados", "North America", "bb", "Bridgetown", 13.19, -59.54, "Caribbean (Lesser Antilles)", 0, "", "Ultramarine-gold-ultramarine vertical bands with black trident head in center."],
+    ["Belarus", "Europe", "by", "Minsk", 53.71, 27.95, "Eastern Europe", 0, "", "Red over green (2:1) with traditional red-and-white woven rushnyk ornament on hoist."],
+    ["Belgium", "Europe", "be", "Brussels", 50.5, 4.47, "Western Europe (Benelux)", 1, "Black-Red-Gold Trio", "VERTICAL black-yellow-red stripes; compare Germany (horizontal black-red-gold)."],
+    ["Belize", "North America", "bz", "Belmopan", 17.19, -88.5, "Central America", 0, "", "Royal blue with narrow red top/bottom stripes and coat of arms with two woodcutters."],
+    ["Benin", "Africa", "bj", "Porto-Novo", 9.31, 2.32, "West Africa", 0, "Pan-African Tricolors", "Vertical green band on hoist with horizontal yellow over red; compare Guinea-Bissau (red hoist + black star) & Madagascar (white hoist)."],
+    ["Bhutan", "Asia", "bt", "Thimphu", 27.51, 90.43, "South Asia (Himalayas)", 1, "", "Diagonal yellow and orange halves with white Druk (Thunder Dragon) holding jewels."],
+    ["Bolivia", "South America", "bo", "Sucre / La Paz", -16.29, -63.59, "Andean South America", 1, "Pan-African Tricolors", "Horizontal red-yellow-green (plain); compare Ghana (adds black center star), Ethiopia (green on top) & Lithuania (yellow on top)."],
+    ["Bosnia and Herzegovina", "Europe", "ba", "Sarajevo", 43.92, 17.68, "Southeastern Europe (Balkans)", 0, "", "Blue field with yellow right triangle and diagonal line of white stars."],
+    ["Botswana", "Africa", "bw", "Gaborone", -22.33, 24.68, "Southern Africa", 1, "Baltic Tricolors", "Light sky-blue with black-and-white horizontal center stripe; compare Estonia (blue-black-white)."],
+    ["Brazil", "South America", "br", "Brasilia", -14.24, -51.93, "South America", 1, "", "Green field with yellow diamond and blue celestial globe ('Ordem e Progresso')."],
+    ["Brunei", "Asia", "bn", "Bandar Seri Begawan", 4.54, 114.73, "Southeast Asia (Borneo)", 0, "", "Yellow field with white-and-black diagonal stripes and red national crest."],
+    ["Bulgaria", "Europe", "bg", "Sofia", 42.73, 25.49, "Southeastern Europe (Balkans)", 1, "Green-White-Red Stripes", "Horizontal white-green-red; compare Hungary (red-white-green) & Russia (white-blue-red)."],
+    ["Burkina Faso", "Africa", "bf", "Ouagadougou", 12.24, -1.56, "West Africa (Sahel)", 0, "Pan-African Tricolors", "Horizontal red over green with yellow star in center; compare Vietnam (solid red with yellow star)."],
+    ["Burundi", "Africa", "bi", "Gitega", -3.37, 29.92, "East Africa (Great Lakes)", 0, "", "White saltire dividing red and green quarters with 3 red-green-bordered stars in center."],
+    ["Cabo Verde", "Africa", "cv", "Praia", 16.54, -23.04, "West Africa (Atlantic Islands)", 0, "", "Blue field with white-red-white lower stripe and ring of 10 yellow stars."],
+    ["Cambodia", "Asia", "kh", "Phnom Penh", 12.57, 104.99, "Southeast Asia", 1, "", "Blue-red-blue horizontal bands with white Angkor Wat temple in center."],
+    ["Cameroon", "Africa", "cm", "Yaounde", 7.37, 12.35, "Central/West Africa", 0, "Pan-African Tricolors", "Vertical green-RED-yellow with single yellow star in center; compare Senegal (green-YELLOW-red with green star), Mali & Guinea."],
+    ["Canada", "North America", "ca", "Ottawa", 56.13, -106.35, "North America", 1, "", "Red-white-red vertical (1:2:1) with red 11-pointed maple leaf; compare Peru (plain red-white-red)."],
+    ["Central African Republic", "Africa", "cf", "Bangui", 6.61, 20.94, "Central Africa", 0, "", "Blue, white, green, yellow horizontal stripes crossed by a vertical red band, with a yellow star."],
+    ["Chad", "Africa", "td", "N'Djamena", 15.45, 18.73, "Central Africa (Sahel)", 0, "Blue-Yellow-Red Vertical", "Vertical dark indigo-blue, yellow, red (no crest); near-identical to Romania (slightly lighter cobalt blue)."],
+    ["Chile", "South America", "cl", "Santiago", -35.68, -71.54, "Southern Cone", 1, "Lone Star Red-White-Blue", "Blue square canton with 1 white star, white top half, full red bottom half; compare USA & Liberia."],
+    ["China", "Asia", "cn", "Beijing", 35.86, 104.2, "East Asia", 0, "", "Red field with 1 large yellow star and arc of 4 smaller yellow stars in upper hoist."],
+    ["Colombia", "South America", "co", "Bogota", 4.57, -74.3, "Northern South America", 1, "Gran Colombia Tricolors", "Wide top yellow band (half height), blue & red below, NO crest; compare Ecuador (condor crest) & Venezuela (equal bands + stars)."],
+    ["Comoros", "Africa", "km", "Moroni", -11.65, 43.33, "East Africa (Indian Ocean)", 0, "", "Yellow, white, red, blue horizontal stripes with green hoist triangle containing white crescent & 4 stars."],
+    ["Democratic Republic of the Congo", "Africa", "cd", "Kinshasa", -4.04, 21.76, "Central Africa", 0, "Congo Pair", "Sky blue with yellow-edged red diagonal stripe & yellow star; compare Republic of the Congo (green-yellow-red diagonal, no star)."],
+    ["Republic of the Congo", "Africa", "cg", "Brazzaville", -0.23, 15.83, "Central Africa", 0, "Congo Pair", "Diagonal green-yellow-red bands (no stars); compare DR Congo (sky blue with star) & Mali (vertical)."],
+    ["Costa Rica", "North America", "cr", "San Jose", 9.75, -83.75, "Central America", 1, "Red-White-Blue 5-Stripe", "Blue-white-RED-white-blue (red center); exact inverse of Thailand (red-white-BLUE-white-red) & compare North Korea (star in circle)."],
+    ["Cote d'Ivoire", "Africa", "ci", "Yamoussoukro", 7.54, -5.55, "West Africa", 0, "Orange-White-Green Vertical", "Vertical ORANGE-white-green (orange on hoist); exact reverse of Ireland (GREEN-white-orange)."],
+    ["Croatia", "Europe", "hr", "Zagreb", 45.1, 15.2, "Southeastern Europe (Balkans)", 1, "Slavic Tricolors", "Red-white-blue with red/white checkerboard shield & crown; compare Serbia, Slovenia, Slovakia & Paraguay."],
+    ["Cuba", "North America", "cu", "Havana", 21.52, -77.78, "Caribbean", 0, "", "5 blue/white stripes with red hoist triangle and white star."],
+    ["Cyprus", "Europe", "cy", "Nicosia", 35.13, 33.43, "Eastern Mediterranean", 0, "", "White field with copper-orange island silhouette and crossed olive branches."],
+    ["Czechia", "Europe", "cz", "Prague", 49.82, 15.47, "Central Europe", 1, "Blue Hoist Triangle", "White over red with BLUE hoist triangle (no stars); compare Philippines (blue over red + sun & 3 stars in white triangle)."],
+    ["Denmark", "Europe", "dk", "Copenhagen", 56.26, 9.5, "Northern Europe (Scandinavia)", 1, "Nordic Crosses", "Red field with white Nordic cross extending to edges; compare Switzerland (centered square cross) & Norway (blue inside white cross)."],
+    ["Djibouti", "Africa", "dj", "Djibouti", 11.83, 42.59, "East Africa (Horn of Africa)", 0, "", "Light blue over light green with white hoist triangle and red 5-pointed star."],
+    ["Dominica", "North America", "dm", "Roseau", 15.41, -61.37, "Caribbean (Lesser Antilles)", 0, "", "Green field with yellow-black-white cross and red circle featuring the purple Sisserou parrot."],
+    ["Dominican Republic", "North America", "do", "Santo Domingo", 18.74, -70.16, "Caribbean (Hispaniola)", 1, "", "Centered white cross with alternating blue and red quarters and small coat of arms."],
+    ["East Timor", "Asia", "tl", "Dili", -8.87, 125.73, "Southeast Asia", 0, "", "Red field with yellow and black nested hoist triangles and tilted white star."],
+    ["Ecuador", "South America", "ec", "Quito", -1.83, -78.18, "Andean South America", 1, "Gran Colombia Tricolors", "Wide yellow top band, blue & red below WITH large oval coat of arms (condor); compare Colombia (plain) & Venezuela (stars)."],
+    ["Egypt", "Africa", "eg", "Cairo", 26.82, 30.8, "North Africa / Middle East", 0, "Pan-Arab Red-White-Black", "Red-white-black horizontal with golden Eagle of Saladin in center; compare Iraq (green script), Syria (2 green stars) & Yemen (plain)."],
+    ["El Salvador", "North America", "sv", "San Salvador", 13.79, -88.9, "Central America", 0, "Blue-White-Blue Stripes", "Cobalt blue-white-blue with circular coat of arms & gold text; compare Nicaragua (triangle rainbow crest) & Honduras (5 stars)."],
+    ["Equatorial Guinea", "Africa", "gq", "Malabo", 1.65, 10.27, "Central Africa", 0, "", "Green-white-red horizontal with blue hoist triangle and silk-cotton tree coat of arms."],
+    ["Eritrea", "Africa", "er", "Asmara", 15.18, 39.78, "East Africa (Horn of Africa)", 0, "", "Red triangle extending full length between green and blue triangles, with golden olive wreath."],
+    ["Estonia", "Europe", "ee", "Tallinn", 58.6, 25.01, "Northern Europe (Baltics)", 1, "Baltic Tricolors", "Blue-black-white horizontal stripes; compare Botswana (sky-blue with black center stripe)."],
+    ["Eswatini", "Africa", "sz", "Mbabane", -26.52, 31.47, "Southern Africa", 1, "", "Blue-yellow-crimson horizontal bands with black-and-white Nguni shield and spears."],
+    ["Ethiopia", "Africa", "et", "Addis Ababa", 9.15, 40.49, "East Africa (Horn of Africa)", 0, "Pan-African Tricolors", "Green-yellow-red horizontal with blue circle and golden pentagram in center; compare Bolivia & Ghana."],
+    ["Fiji", "Oceania", "fj", "Suva", -17.71, 178.07, "Oceania (Melanesia)", 0, "Southern Cross & Union Jack", "Light sky-blue field with Union Jack & Fijian shield; compare Tuvalu (sky-blue with 9 yellow stars), Australia & New Zealand."],
+    ["Finland", "Europe", "fi", "Helsinki", 61.92, 25.75, "Northern Europe (Nordics)", 1, "Nordic Crosses", "White field with blue Nordic cross; compare Sweden (blue with yellow cross) & Iceland."],
+    ["France", "Europe", "fr", "Paris", 46.23, 2.21, "Western Europe", 1, "Red-White-Blue Horizontal", "Vertical blue-white-red tricolor; compare Netherlands & Luxembourg (horizontal red-white-blue) & Italy (green-white-red)."],
+    ["Gabon", "Africa", "ga", "Libreville", -0.8, 11.61, "Central Africa", 0, "Green-Yellow-Blue Stripes", "Horizontal green-YELLOW-blue stripes; compare Sierra Leone (green-WHITE-blue)."],
+    ["Gambia", "Africa", "gm", "Banjul", 13.44, -15.31, "West Africa", 0, "", "Red, blue (white-edged), and green horizontal stripes symbolizing sun, Gambia River, and land."],
+    ["Georgia", "Asia", "ge", "Tbilisi", 42.32, 43.36, "Caucasus (Western Asia)", 0, "Red & White Crosses", "White field with large red St George cross and 4 smaller red Bolnisi crosses; compare Switzerland & Tonga."],
+    ["Germany", "Europe", "de", "Berlin", 51.17, 10.45, "Central Europe", 1, "Black-Red-Gold Trio", "HORIZONTAL black-red-gold stripes; compare Belgium (vertical black-yellow-red)."],
+    ["Ghana", "Africa", "gh", "Accra", 7.95, -1.02, "West Africa", 1, "Pan-African Tricolors", "Horizontal red-yellow-green with a BLACK 5-pointed star in center; compare Bolivia (no star) & Ethiopia."],
+    ["Greece", "Europe", "gr", "Athens", 39.07, 21.82, "Southeastern Europe", 1, "", "9 blue-and-white horizontal stripes with blue canton & white cross; compare Uruguay (white/blue stripes with golden sun)."],
+    ["Grenada", "North America", "gd", "Saint George's", 12.12, -61.68, "Caribbean (Lesser Antilles)", 0, "", "Red border with 6 stars framing yellow/green triangles, central star, and nutmeg pod."],
+    ["Guatemala", "North America", "gt", "Guatemala City", 15.78, -90.23, "Central America", 1, "Blue-White-Blue Stripes", "VERTICAL sky-blue, white, sky-blue with quetzal bird & scrolls crest; other Central American flags have HORIZONTAL stripes."],
+    ["Guinea", "Africa", "gn", "Conakry", 9.95, -9.7, "West Africa", 0, "Pan-African Tricolors", "Vertical RED-yellow-green (no star); exact reverse of Mali (GREEN-yellow-red) & compare Senegal (green star)."],
+    ["Guinea-Bissau", "Africa", "gw", "Bissau", 11.8, -15.18, "West Africa", 0, "Pan-African Tricolors", "Red vertical hoist band with black star, yellow over green horizontal; compare Benin (green hoist, no star)."],
+    ["Guyana", "South America", "gy", "Georgetown", 4.86, -58.93, "Northern South America", 0, "", "Green field with golden arrow ('Golden Arrowhead') and red hoist triangle."],
+    ["Haiti", "North America", "ht", "Port-au-Prince", 18.97, -72.29, "Caribbean (Hispaniola)", 0, "Blue over Red Bicolors", "Blue over red horizontal with white rectangular coat of arms in center; compare Liechtenstein (gold crown in top-left)."],
+    ["Honduras", "North America", "hn", "Tegucigalpa", 15.2, -86.24, "Central America", 0, "Blue-White-Blue Stripes", "Turquoise blue-white-blue horizontal with 5 stars in an X pattern in center; compare El Salvador & Nicaragua."],
+    ["Hungary", "Europe", "hu", "Budapest", 47.16, 19.5, "Central Europe", 1, "Green-White-Red Stripes", "Horizontal red-white-green (plain); compare Tajikistan (gold crown), Iran (emblem), Italy (vertical) & Bulgaria (white-green-red)."],
+    ["Iceland", "Europe", "is", "Reykjavik", 64.96, -19.02, "Northern Europe (Nordics)", 1, "Nordic Crosses", "Blue field with red Nordic cross fimbriated in white; exact inverse of Norway (red field with blue cross)."],
+    ["India", "Asia", "in", "New Delhi", 20.59, 78.96, "South Asia", 1, "Orange-White-Green", "Horizontal saffron-white-green with navy-blue 24-spoke Chakra wheel; compare Niger (solid orange circle in center)."],
+    ["Indonesia", "Asia", "id", "Jakarta", -0.79, 113.92, "Southeast Asia", 1, "Red & White Bicolors", "Red over white horizontal (wider 2:3 ratio); nearly identical to Monaco (squarer 4:5 ratio) and inverse of Poland (white over red)."],
+    ["Iran", "Asia", "ir", "Tehran", 32.43, 53.69, "Middle East (Western Asia)", 0, "Green-White-Red Stripes", "Green-white-red horizontal with red emblem and Kufic script along seams; compare Tajikistan & Hungary."],
+    ["Iraq", "Asia", "iq", "Baghdad", 33.22, 43.68, "Middle East (Western Asia)", 0, "Pan-Arab Red-White-Black", "Red-white-black horizontal with green Arabic Takbir script in center; compare Egypt (eagle), Syria (2 stars) & Yemen (plain)."],
+    ["Ireland", "Europe", "ie", "Dublin", 53.14, -7.69, "Northwestern Europe", 1, "Orange-White-Green Vertical", "Vertical GREEN-white-orange (green on hoist); exact reverse of Cote d'Ivoire (ORANGE-white-green) & compare Italy (red on fly)."],
+    ["Israel", "Asia", "il", "Jerusalem", 31.05, 34.85, "Middle East (Levant)", 1, "", "White field with two blue horizontal stripes and blue Star of David."],
+    ["Italy", "Europe", "it", "Rome", 41.87, 12.57, "Southern Europe", 1, "Green-White-Red Vertical", "Vertical green-white-red (no crest); compare Mexico (adds eagle & snake in center) & Ireland (green-white-orange)."],
+    ["Jamaica", "North America", "jm", "Kingston", 18.11, -77.3, "Caribbean", 0, "", "Only national flag with NO red, white, or blue (gold saltire dividing green and black triangles)."],
+    ["Japan", "Asia", "jp", "Tokyo", 36.2, 138.25, "East Asia", 1, "Circle on Solid Field", "White field with crimson-red sun disc; compare Bangladesh (green field, red disc) & Palau (blue field, yellow disc)."],
+    ["Jordan", "Asia", "jo", "Amman", 30.59, 36.24, "Middle East (Levant)", 1, "Pan-Arab Triangle", "Black-white-green horizontal with red hoist triangle containing a 7-pointed white star; compare Palestine (no star in red triangle)."],
+    ["Kazakhstan", "Asia", "kz", "Astana", 48.02, 66.92, "Central Asia", 1, "", "Turquoise-blue field with golden sun, steppe eagle, and vertical ornamental pattern on hoist."],
+    ["Kenya", "Africa", "ke", "Nairobi", -0.02, 37.91, "East Africa", 1, "", "Black-red-green with white edges and red/white/black Maasai shield & crossed spears."],
+    ["Kiribati", "Oceania", "ki", "Tarawa", 1.87, -157.36, "Oceania (Micronesia)", 0, "", "Red top half with gold frigatebird and rising sun over blue-and-white wavy ocean stripes."],
+    ["North Korea", "Asia", "kp", "Pyongyang", 40.34, 127.51, "East Asia", 0, "Red-White-Blue 5-Stripe", "Blue-white-RED-white-blue with red star in white disc; compare Costa Rica (no star) & Thailand (blue center band)."],
+    ["South Korea", "Asia", "kr", "Seoul", 35.91, 127.77, "East Asia", 1, "", "White field with red-and-blue Taegeuk circle and 4 black trigrams."],
+    ["Kuwait", "Asia", "kw", "Kuwait City", 29.31, 47.48, "Persian Gulf (Middle East)", 0, "Pan-Arab Triangle", "Green-white-red horizontal with BLACK trapezoid on hoist; compare Jordan, Palestine, Sudan & UAE."],
+    ["Kyrgyzstan", "Asia", "kg", "Bishkek", 41.2, 74.77, "Central Asia", 1, "", "Red field with yellow 40-rayed sun containing a stylized yurt roof (tunduk)."],
+    ["Laos", "Asia", "la", "Vientiane", 19.86, 102.5, "Southeast Asia", 1, "", "Red-blue-red horizontal bands with large white moon disc in the blue center."],
+    ["Latvia", "Europe", "lv", "Riga", 56.88, 24.6, "Northern Europe (Baltics)", 1, "Red-White-Red Stripes", "Dark carmine/maroon red with a NARROW white horizontal stripe (2:1:2); compare Austria (bright red, equal 1:1:1 stripes)."],
+    ["Lebanon", "Asia", "lb", "Beirut", 33.85, 35.86, "Middle East (Levant)", 0, "Red-White-Red Stripes", "Red-white-red horizontal with green Lebanon Cedar tree in center; compare Austria (no tree)."],
+    ["Lesotho", "Africa", "ls", "Maseru", -29.61, 28.23, "Southern Africa", 1, "", "Blue-white-green horizontal stripes with black mokorotlo (traditional Basotho hat) in center."],
+    ["Liberia", "Africa", "lr", "Monrovia", 6.43, -9.43, "West Africa", 0, "Lone Star Red-White-Blue", "11 red/white stripes with single white star in blue canton; compare USA (50 stars, 13 stripes) & Malaysia (crescent + yellow star)."],
+    ["Libya", "Africa", "ly", "Tripoli", 26.34, 17.23, "North Africa (Maghreb)", 0, "", "Red-black-green horizontal bands with white crescent and star in the wide black center."],
+    ["Liechtenstein", "Europe", "li", "Vaduz", 47.14, 9.55, "Central Europe (Alps)", 0, "Blue over Red Bicolors", "Blue over red horizontal with gold prince's crown in top-left; compare Haiti (centered white coat of arms)."],
+    ["Lithuania", "Europe", "lt", "Vilnius", 55.17, 23.88, "Northern Europe (Baltics)", 1, "Pan-African Tricolors", "Horizontal yellow-green-red (plain); compare Myanmar (adds big white star) & Bolivia (red-yellow-green)."],
+    ["Luxembourg", "Europe", "lu", "Luxembourg", 49.82, 6.13, "Western Europe (Benelux)", 1, "Red-White-Blue Horizontal", "Red-white-SKY BLUE horizontal tricolor; compare Netherlands (darker cobalt blue bottom stripe) & France (vertical)."],
+    ["Madagascar", "Africa", "mg", "Antananarivo", -18.77, 46.87, "East Africa (Indian Ocean)", 1, "Pan-African Tricolors", "Vertical WHITE hoist band with horizontal red over green; compare Benin (green hoist, yellow over red)."],
+    ["Malawi", "Africa", "mw", "Lilongwe", -13.25, 34.3, "Southeastern Africa", 0, "", "Black-red-green horizontal with red rising sun in the top black stripe."],
+    ["Malaysia", "Asia", "my", "Kuala Lumpur", 4.21, 101.98, "Southeast Asia", 1, "Lone Star Red-White-Blue", "14 red/white stripes with yellow crescent & 14-pointed star in blue canton; compare USA & Liberia."],
+    ["Maldives", "Asia", "mv", "Male", 3.2, 73.22, "South Asia (Indian Ocean)", 0, "", "Red border framing a dark green rectangle with a vertical white crescent."],
+    ["Mali", "Africa", "ml", "Bamako", 17.57, -4.0, "West Africa (Sahel)", 0, "Pan-African Tricolors", "Vertical GREEN-yellow-red (no star); exact reverse of Guinea (RED-yellow-green) and compare Senegal (has green star in center)."],
+    ["Malta", "Europe", "mt", "Valletta", 35.94, 14.38, "Southern Europe (Mediterranean)", 1, "Red & White Bicolors", "Vertical white and red halves with red-edged George Cross in top-left; compare Poland & Indonesia (horizontal)."],
+    ["Marshall Islands", "Oceania", "mh", "Majuro", 7.13, 171.18, "Oceania (Micronesia)", 0, "", "Deep blue with diagonal orange-and-white rising stripe and large white star."],
+    ["Mauritania", "Africa", "mr", "Nouakchott", 21.01, -10.94, "West Africa (Sahel)", 0, "", "Green field between two red horizontal stripes with upward-pointing gold crescent and star."],
+    ["Mauritius", "Africa", "mu", "Port Louis", -20.35, 57.55, "East Africa (Indian Ocean)", 0, "", "4 equal horizontal stripes of red, blue, yellow, and green."],
+    ["Mexico", "North America", "mx", "Mexico City", 23.63, -102.55, "North America", 1, "Green-White-Red Vertical", "Vertical green-white-red WITH golden eagle & snake emblem in center; compare Italy (plain green-white-red)."],
+    ["Micronesia", "Oceania", "fm", "Palikir", 7.43, 150.55, "Oceania (Micronesia)", 0, "", "Light blue field with 4 white stars arranged in a diamond; compare Somalia (1 large white star)."],
+    ["Moldova", "Europe", "md", "Chisinau", 47.41, 28.37, "Eastern Europe", 0, "Blue-Yellow-Red Vertical", "Blue-yellow-red vertical tricolor with brown eagle & aurochs shield; compare Andorra (gold/red shield), Chad & Romania (plain)."],
+    ["Monaco", "Europe", "mc", "Monaco", 43.74, 7.42, "Western Europe (Riviera)", 1, "Red & White Bicolors", "Red over white horizontal (squarer 4:5 ratio); almost identical to Indonesia (wider 2:3 ratio) and inverse of Poland."],
+    ["Mongolia", "Asia", "mn", "Ulaanbaatar", 46.86, 103.85, "East/Central Asia", 1, "", "Vertical red-blue-red bands with golden Soyombo symbol on the hoist red band."],
+    ["Montenegro", "Europe", "me", "Podgorica", 42.71, 19.37, "Southeastern Europe (Balkans)", 1, "Red & Black Eagles", "Red field with thick gold border and golden double-headed eagle; compare Albania (black eagle, no border)."],
+    ["Morocco", "Africa", "ma", "Rabat", 31.79, -7.09, "North Africa (Maghreb)", 0, "", "Red field with green pentagram (interlaced 5-pointed star); compare Vietnam (solid yellow star)."],
+    ["Mozambique", "Africa", "mz", "Maputo", -18.67, 35.53, "Southeastern Africa", 0, "", "Green-black-yellow with red hoist triangle bearing a yellow star, book, hoe, and AK-47."],
+    ["Myanmar", "Asia", "mm", "Naypyidaw", 21.91, 95.96, "Southeast Asia", 0, "Pan-African Tricolors", "Yellow-green-red horizontal with large white 5-pointed star; compare Lithuania (same stripes, no star)."],
+    ["Namibia", "Africa", "na", "Windhoek", -22.96, 18.49, "Southern Africa", 0, "", "Diagonal red stripe bordered in white between blue (with gold sun) and green triangles."],
+    ["Nauru", "Oceania", "nr", "Yaren", -0.52, 166.93, "Oceania (Micronesia)", 0, "", "Blue field with narrow yellow Equator line and 12-pointed white star just below it."],
+    ["Nepal", "Asia", "np", "Kathmandu", 28.39, 84.12, "South Asia (Himalayas)", 0, "", "World's only non-quadrilateral national flag (double-pennant crimson with blue border, moon & sun)."],
+    ["Netherlands", "Europe", "nl", "Amsterdam", 52.13, 5.29, "Western Europe (Benelux)", 1, "Red-White-Blue Horizontal", "Red-white-DARK COBALT BLUE horizontal tricolor; compare Luxembourg (sky-blue bottom stripe) & Paraguay (emblem)."],
+    ["New Zealand", "Oceania", "nz", "Wellington", -40.9, 174.89, "Oceania (Australasia)", 1, "Southern Cross & Union Jack", "Blue ensign with 4 RED white-bordered Southern Cross stars (no star under Union Jack); compare Australia (6 white stars)."],
+    ["Nicaragua", "North America", "ni", "Managua", 12.87, -85.21, "Central America", 0, "Blue-White-Blue Stripes", "Blue-white-blue horizontal with triangle/volcanoes/rainbow crest; compare El Salvador, Honduras & Argentina."],
+    ["Niger", "Africa", "ne", "Niamey", 17.61, 8.08, "West Africa (Sahel)", 0, "Orange-White-Green", "Orange-white-green horizontal with solid orange sun disc in center; compare India (saffron-white-green with blue wheel)."],
+    ["Nigeria", "Africa", "ng", "Abuja", 9.08, 8.68, "West Africa", 1, "", "Vertical green-white-green bands."],
+    ["North Macedonia", "Europe", "mk", "Skopje", 41.61, 21.75, "Southeastern Europe (Balkans)", 1, "", "Red field with golden sun and 8 broadening rays extending to edges."],
+    ["Norway", "Europe", "no", "Oslo", 60.47, 8.47, "Northern Europe (Scandinavia)", 1, "Nordic Crosses", "Red field with blue Nordic cross bordered in white; inverse of Iceland (blue field, red cross) & compare Denmark (white cross only)."],
+    ["Oman", "Asia", "om", "Muscat", 21.47, 55.98, "Arabian Peninsula (Middle East)", 0, "", "White-red-green horizontal bands with red vertical hoist band bearing the national khanjar dagger emblem."],
+    ["Pakistan", "Asia", "pk", "Islamabad", 30.38, 69.35, "South Asia", 0, "Crescent & Star", "Dark green field with white vertical hoist stripe and white crescent & star; compare Algeria & Turkey."],
+    ["Palau", "Oceania", "pw", "Ngerulmud", 7.51, 134.58, "Oceania (Micronesia)", 0, "Circle on Solid Field", "Sky-blue field with off-center golden-yellow moon disc; compare Bangladesh (green/red) & Japan (white/red)."],
+    ["Palestine", "Asia", "ps", "Ramallah / East Jerusalem", 31.95, 35.23, "Middle East (Levant)", 0, "Pan-Arab Triangle", "Black-white-green horizontal with plain red hoist triangle (NO star); compare Jordan (has 7-pointed white star) & Sudan (green triangle)."],
+    ["Panama", "North America", "pa", "Panama City", 8.54, -80.78, "Central America", 1, "", "4 quarters: white with blue star, solid red, solid blue, and white with red star."],
+    ["Papua New Guinea", "Oceania", "pg", "Port Moresby", -6.31, 143.96, "Oceania (Melanesia)", 0, "", "Diagonal red/black halves with golden Raggiana bird-of-paradise and white Southern Cross."],
+    ["Paraguay", "South America", "py", "Asuncion", -23.44, -58.44, "South America", 0, "Red-White-Blue Horizontal", "Red-white-blue horizontal WITH circular state seal in center; compare Netherlands (plain) & Croatia (checkerboard shield)."],
+    ["Peru", "South America", "pe", "Lima", -9.19, -75.02, "Andean South America", 1, "", "Vertical red-white-red equal bands; compare Canada (maple leaf) & Austria (horizontal red-white-red)."],
+    ["Philippines", "Asia", "ph", "Manila", 12.88, 121.77, "Southeast Asia", 1, "Blue Hoist Triangle", "Blue over red with WHITE hoist triangle containing golden sun & 3 stars; compare Czechia (white over red, blue triangle, no stars)."],
+    ["Poland", "Europe", "pl", "Warsaw", 51.92, 19.15, "Central Europe", 1, "Red & White Bicolors", "WHITE over RED horizontal bicolor; exact upside-down inverse of Indonesia & Monaco (red over white)."],
+    ["Portugal", "Europe", "pt", "Lisbon", 39.4, -8.22, "Southwestern Europe (Iberia)", 1, "", "Vertical green and red (2:3) with golden armillary sphere and Portuguese shield on the boundary."],
+    ["Qatar", "Asia", "qa", "Doha", 25.35, 51.18, "Persian Gulf (Middle East)", 1, "Serrated Gulf Flags", "Maroon/burgundy with 9 white serrated points and wide ratio; compare Bahrain (bright red with 5 serrated points)."],
+    ["Romania", "Europe", "ro", "Bucharest", 45.94, 24.97, "Southeastern Europe", 1, "Blue-Yellow-Red Vertical", "Vertical cobalt-blue, yellow, red (no crest); near-identical to Chad (slightly darker indigo blue) & compare Moldova/Andorra (with crest)."],
+    ["Russia", "Europe", "ru", "Moscow", 61.52, 105.32, "Eastern Europe / Northern Asia", 1, "Slavic Tricolors", "Plain white-blue-red horizontal tricolor (NO coat of arms); compare Slovenia (small alpine crest) & Slovakia (double-cross shield)."],
+    ["Rwanda", "Africa", "rw", "Kigali", -1.94, 29.87, "East Africa (Great Lakes)", 1, "", "Sky-blue over yellow and green with golden sun in upper right corner."],
+    ["Saint Kitts and Nevis", "North America", "kn", "Basseterre", 17.36, -62.78, "Caribbean (Lesser Antilles)", 0, "", "Diagonal black band with 2 white stars between green and red triangles."],
+    ["Saint Lucia", "North America", "lc", "Castries", 13.91, -60.98, "Caribbean (Lesser Antilles)", 0, "", "Cerulean blue field with gold and black-and-white twin Piton triangles."],
+    ["Saint Vincent and the Grenadines", "North America", "vc", "Kingstown", 12.98, -61.29, "Caribbean (Lesser Antilles)", 0, "", "Vertical blue-yellow-green with 3 green diamonds arranged in a V."],
+    ["Samoa", "Oceania", "ws", "Apia", -13.76, -172.1, "Oceania (Polynesia)", 0, "", "Red field with blue canton containing 5 white Southern Cross stars."],
+    ["San Marino", "Europe", "sm", "San Marino", 43.94, 12.46, "Southern Europe (Italian Enclave)", 1, "", "White over light blue horizontal bicolor with crowned Three Towers coat of arms."],
+    ["Sao Tome and Principe", "Africa", "st", "Sao Tome", 0.19, 6.61, "Central Africa (Gulf of Guinea)", 0, "", "Green-yellow-green with red hoist triangle and 2 black stars in the yellow band."],
+    ["Saudi Arabia", "Asia", "sa", "Riyadh", 23.89, 45.08, "Arabian Peninsula (Middle East)", 0, "", "Green field with white Arabic Shahada creed and horizontal saber."],
+    ["Senegal", "Africa", "sn", "Dakar", 14.5, -14.45, "West Africa", 1, "Pan-African Tricolors", "Vertical green-yellow-red WITH green 5-pointed star in center; compare Mali (same stripes, no star) & Cameroon (green-red-yellow, yellow star)."],
+    ["Serbia", "Europe", "rs", "Belgrade", 44.02, 21.01, "Southeastern Europe (Balkans)", 1, "Slavic Tricolors", "RED-blue-white horizontal (upside-down Russian stripes) with crowned double-eagle crest; compare Russia, Slovakia & Slovenia."],
+    ["Seychelles", "Africa", "sc", "Victoria", -4.68, 55.49, "East Africa (Indian Ocean)", 0, "", "5 radiating oblique bands of blue, yellow, red, white, and green."],
+    ["Sierra Leone", "Africa", "sl", "Freetown", 8.46, -11.78, "West Africa", 0, "Green-Yellow-Blue Stripes", "Horizontal green-WHITE-blue stripes; compare Gabon (green-YELLOW-blue) & Uzbekistan."],
+    ["Singapore", "Asia", "sg", "Singapore", 1.35, 103.82, "Southeast Asia", 1, "Red & White Bicolors", "Red over white horizontal with white crescent & 5 stars in top-left; compare Indonesia & Monaco (plain red over white)."],
+    ["Slovakia", "Europe", "sk", "Bratislava", 48.67, 19.7, "Central Europe", 1, "Slavic Tricolors", "White-blue-red with large red shield bearing white double-cross over 3 blue hills; compare Slovenia (Mount Triglav crest) & Russia (plain)."],
+    ["Slovenia", "Europe", "si", "Ljubljana", 46.15, 14.99, "Central/Southeastern Europe", 1, "Slavic Tricolors", "White-blue-red with small blue shield (Mount Triglav + 3 gold stars); compare Slovakia (red shield + double cross) & Russia (plain)."],
+    ["Solomon Islands", "Oceania", "sb", "Honiara", -9.65, 160.16, "Oceania (Melanesia)", 0, "", "Diagonal yellow stripe separating blue (with 5 white stars) and green triangles."],
+    ["Somalia", "Africa", "so", "Mogadishu", 5.15, 46.2, "East Africa (Horn of Africa)", 0, "", "Light blue field with a single large white 5-pointed star in center."],
+    ["South Africa", "Africa", "za", "Pretoria / Cape Town", -30.56, 22.94, "Southern Africa", 1, "", "6-color Y-shaped design (red, white, blue, green, gold, black)."],
+    ["South Sudan", "Africa", "ss", "Juba", 6.88, 31.31, "East Africa", 0, "", "Black-red-green with white edges and blue hoist triangle containing a yellow star."],
+    ["Spain", "Europe", "es", "Madrid", 40.46, -3.75, "Southwestern Europe (Iberia)", 1, "", "Red-yellow-red horizontal (double-width yellow center) with Pillars of Hercules coat of arms."],
+    ["Sri Lanka", "Asia", "lk", "Sri Jayawardenepura Kotte", 7.87, 80.77, "South Asia", 1, "", "Golden border with green/orange vertical bands and maroon panel featuring a golden lion holding a kastane sword."],
+    ["Sudan", "Africa", "sd", "Khartoum", 12.86, 30.22, "North/East Africa", 0, "Pan-Arab Triangle", "Red-white-black horizontal with GREEN hoist triangle; compare Palestine & Jordan (black-white-green with red triangle)."],
+    ["Suriname", "South America", "sr", "Paramaribo", 3.92, -56.03, "Northern South America", 0, "", "Green-white-red-white-green bands with large yellow star in center."],
+    ["Sweden", "Europe", "se", "Stockholm", 60.13, 18.64, "Northern Europe (Scandinavia)", 1, "Nordic Crosses", "Blue field with yellow Nordic cross; compare Finland (white/blue) & Denmark (red/white)."],
+    ["Switzerland", "Europe", "ch", "Bern", 46.82, 8.23, "Central Europe (Alps)", 1, "Red & White Crosses", "Square red flag with bold white centered equilateral cross; compare Denmark (Nordic cross reaching edges) & Tonga (red cross in canton)."],
+    ["Syria", "Asia", "sy", "Damascus", 34.8, 38.99, "Middle East (Levant)", 0, "Pan-Arab Red-White-Black", "Red-white-black horizontal with 2 GREEN stars in center; compare Egypt (gold eagle), Iraq (Arabic script) & Yemen (plain)."],
+    ["Tajikistan", "Asia", "tj", "Dushanbe", 38.86, 71.28, "Central Asia", 0, "Green-White-Red Stripes", "Red-white-green horizontal with gold crown & 7 stars in wider white center; compare Hungary (plain red-white-green) & Iran."],
+    ["Tanzania", "Africa", "tz", "Dodoma", -6.37, 34.89, "East Africa", 0, "", "Diagonal yellow-edged black band dividing green (top-left) and blue (bottom-right) triangles."],
+    ["Thailand", "Asia", "th", "Bangkok", 15.87, 100.99, "Southeast Asia", 1, "Red-White-Blue 5-Stripe", "Red-white-BLUE-white-red (double-width blue center); exact inverse of Costa Rica (blue-white-RED-white-blue)."],
+    ["Togo", "Africa", "tg", "Lome", 8.62, 0.82, "West Africa", 0, "", "5 alternating green and yellow stripes with white star inside red canton."],
+    ["Tonga", "Oceania", "to", "Nuku'alofa", -21.18, -175.2, "Oceania (Polynesia)", 0, "Red & White Crosses", "Red field with white canton containing a red couped cross; compare Switzerland & Georgia."],
+    ["Trinidad and Tobago", "North America", "tt", "Port of Spain", 10.69, -61.22, "Caribbean", 0, "", "Red field with white-bordered black diagonal stripe from top-left to bottom-right."],
+    ["Tunisia", "Africa", "tn", "Tunis", 33.89, 9.54, "North Africa (Maghreb)", 1, "Crescent & Star", "Red field with WHITE circle in center containing a red crescent & star; compare Turkey (white crescent & star directly on red, no circle)."],
+    ["Turkey", "Asia", "tr", "Ankara", 38.96, 35.24, "Anatolia (Eurasia)", 1, "Crescent & Star", "Red field with white crescent moon and star (no white circle); compare Tunisia (red crescent inside white circle)."],
+    ["Turkmenistan", "Asia", "tm", "Ashgabat", 38.97, 59.56, "Central Asia", 0, "", "Green field with vertical red carpet-guls stripe, white crescent, and 5 stars."],
+    ["Tuvalu", "Oceania", "tv", "Funafuti", -7.11, 177.65, "Oceania (Polynesia)", 0, "Southern Cross & Union Jack", "Sky-blue field with Union Jack and 9 yellow stars; compare Fiji (sky-blue with shield instead of stars)."],
+    ["Uganda", "Africa", "ug", "Kampala", 1.37, 32.29, "East Africa (Great Lakes)", 1, "", "6 black-yellow-red stripes with grey crowned crane in a white center circle."],
+    ["Ukraine", "Europe", "ua", "Kyiv", 48.38, 31.17, "Eastern Europe", 1, "", "Horizontal blue over yellow bicolor."],
+    ["United Arab Emirates", "Asia", "ae", "Abu Dhabi", 23.42, 53.85, "Persian Gulf (Middle East)", 1, "Pan-Arab Triangle", "Green-white-black horizontal with vertical RED band on hoist; compare Kuwait (black trapezoid), Jordan & Palestine."],
+    ["United Kingdom", "Europe", "gb", "London", 55.38, -3.44, "Northwestern Europe", 1, "", "Union Jack combining the crosses of St George, St Andrew, and St Patrick."],
+    ["United States", "North America", "us", "Washington, D.C.", 37.09, -95.71, "North America", 1, "Lone Star Red-White-Blue", "13 red/white stripes with 50 stars in blue canton; compare Liberia (1 star, 11 stripes) & Malaysia (crescent + yellow star)."],
+    ["Uruguay", "South America", "uy", "Montevideo", -32.52, -55.77, "Southern Cone", 1, "Blue-White-Blue Stripes", "9 white and blue stripes with golden Sun of May in white canton; compare Argentina (3 stripes) & Greece (cross in canton)."],
+    ["Uzbekistan", "Asia", "uz", "Tashkent", 41.38, 64.59, "Central Asia", 0, "", "Blue-white-green with thin red edges, white crescent, and 12 stars."],
+    ["Vanuatu", "Oceania", "vu", "Port Vila", -15.38, 166.96, "Oceania (Melanesia)", 0, "", "Red over green with black hoist triangle, gold Y-band, and boar's tusk emblem."],
+    ["Vatican City", "Europe", "va", "Vatican City", 41.9, 12.45, "Southern Europe (Rome Enclave)", 0, "", "Square vertical yellow and white halves with crossed keys of St Peter and papal tiara."],
+    ["Venezuela", "South America", "ve", "Caracas", 6.42, -66.59, "Northern South America", 0, "Gran Colombia Tricolors", "Equal yellow-blue-red horizontal bands with arc of 8 white stars in blue band; compare Colombia (plain, wide yellow) & Ecuador (condor crest)."],
+    ["Vietnam", "Asia", "vn", "Hanoi", 14.06, 108.28, "Southeast Asia", 1, "", "Solid red field with large golden-yellow 5-pointed star in center; compare China & Morocco."],
+    ["Yemen", "Asia", "ye", "Sanaa", 15.55, 48.52, "Arabian Peninsula (Middle East)", 0, "Pan-Arab Red-White-Black", "Plain red-white-black horizontal tricolor (NO stars or emblem); compare Egypt (gold eagle), Syria (2 stars) & Iraq (script)."],
+    ["Zambia", "Africa", "zm", "Lusaka", -13.13, 27.85, "Southern Africa", 0, "", "Green field with orange fish eagle above red, black, and orange vertical stripes on the fly."],
+    ["Zimbabwe", "Africa", "zw", "Harare", -19.02, 29.15, "Southern Africa", 0, "", "7 green-yellow-red-black stripes with white hoist triangle, red star, and golden Zimbabwe Bird."]
+  ];
+
+  var MAP_STYLES = [
+    { name: "Liberty", url: "https://tiles.openfreemap.org/styles/liberty" },
+    { name: "Dark",    url: "https://tiles.openfreemap.org/styles/dark" },
+    { name: "Positron",url: "https://tiles.openfreemap.org/styles/positron" }
+  ];
+  var currentMapStyleIdx = 0;
+
+  var flagTrainerMode = "smart_study";
+  var flagContinent = "All";
+  var flagState = "guessing";
+  var flagDeck = [];
+  var flagCursor = 0;
+  var flagSeenCount = 0;
+  var flagStreak = 0;
+  var currentFlagItem = null;
+  var currentHintLevel = 0;
+  var flagShowMapOnReveal = true;
+  var flagOnboardingBubbleDismissed = false;
+  var flagMcChoices = [];
+
+  var flagStudyMap = null;
+  var mapStyleReady = false;
+  var pendingOverlayData = null;
+  var flagUserPinCoords = null;
+  var flagUserPinMarker = null;
+  var flagTargetPinMarker = null;
+
+  // Static Natural Earth GeoJSON index (loaded once from ./countries.geo.json)
+  var countryBordersByIso = {};
+  var countryBordersByName = {};
+  var countryBordersPromise = null;
+
+  var NAME_ALIASES = {
+    "united states of america": "united states",
+    "czech republic": "czechia",
+    "ivory coast": "cote d'ivoire",
+    "cape verde": "cabo verde",
+    "swaziland": "eswatini",
+    "timor-leste": "east timor",
+    "republic of serbia": "serbia",
+    "united republic of tanzania": "tanzania",
+    "the bahamas": "bahamas",
+    "the gambia": "gambia",
+    "macedonia": "north macedonia",
+    "north macedonia": "north macedonia",
+    "republic of the congo": "republic of the congo",
+    "democratic republic of the congo": "democratic republic of the congo",
+    "congo": "republic of the congo",
+    "dem. rep. congo": "democratic republic of the congo",
+    "central african rep.": "central african republic",
+    "dominican rep.": "dominican republic",
+    "eq. guinea": "equatorial guinea",
+    "bosnia and herz.": "bosnia and herzegovina",
+    "s. sudan": "south sudan",
+    "solomon is.": "solomon islands"
+  };
+
+  function normalizeCountryName(str) {
+    var clean = String(str || "").toLowerCase().trim();
+    return NAME_ALIASES[clean] || clean;
+  }
+
+  function loadStaticCountryBorders() {
+    if (countryBordersPromise) return countryBordersPromise;
+    countryBordersPromise = fetch("./countries.geo.json")
+      .then(function(r) {
+        if (!r.ok) throw new Error("countries.geo.json not found");
+        return r.json();
+      })
+      .then(function(fc) {
+        if (!fc || !Array.isArray(fc.features)) return;
+        for (var i = 0; i < fc.features.length; i++) {
+          var feat = fc.features[i];
+          if (!feat || !feat.geometry) continue;
+          var props = feat.properties || {};
+          var isoCandidates = [props.ISO_A2_EH, props.ISO_A2, props.iso_a2_eh, props.iso_a2, props.POSTAL];
+          for (var c = 0; c < isoCandidates.length; c++) {
+            var code = String(isoCandidates[c] || "").toLowerCase().trim();
+            if (code.length === 2 && code !== "-99" && !countryBordersByIso[code]) {
+              countryBordersByIso[code] = feat.geometry;
+            }
+          }
+          var nameCandidates = [props.ADMIN, props.NAME, props.NAME_LONG, props.SOVEREIGNT, props.name];
+          for (var n = 0; n < nameCandidates.length; n++) {
+            var nm = normalizeCountryName(nameCandidates[n]);
+            if (nm && !countryBordersByName[nm]) {
+              countryBordersByName[nm] = feat.geometry;
+            }
+          }
+        }
+      })
+      .catch(function() {
+        // Gracefully continue without polygon borders if countries.geo.json is missing
+      });
+    return countryBordersPromise;
+  }
+
+  function getCountryGeometry(item) {
+    if (!item) return null;
+    if (item.iso2 && countryBordersByIso[item.iso2]) {
+      return countryBordersByIso[item.iso2];
+    }
+    var nm = normalizeCountryName(item.name);
+    if (countryBordersByName[nm]) {
+      return countryBordersByName[nm];
+    }
+    return null;
+  }
+
+  function getDistanceKm(lat1, lon1, lat2, lon2) {
+    var R = 6371;
+    var dLat = (lat2 - lat1) * Math.PI / 180;
+    var dLon = (lon2 - lon1) * Math.PI / 180;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function getMissedFlagsMap() {
+    try {
+      var raw = localStorage.getItem("flag_trainer_missed_v1");
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveMissedFlagsMap(obj) {
+    try {
+      localStorage.setItem("flag_trainer_missed_v1", JSON.stringify(obj));
+    } catch (e) {}
+    updateWeakestDropdownCount();
+  }
+
+  function recordFlagOutcome(nationName, isMastered) {
+    var mapObj = getMissedFlagsMap();
+    if (isMastered) {
+      flagStreak++;
+      if (mapObj[nationName]) {
+        mapObj[nationName]--;
+        if (mapObj[nationName] <= 0) delete mapObj[nationName];
+        saveMissedFlagsMap(mapObj);
+      }
+    } else {
+      flagStreak = 0;
+      mapObj[nationName] = (Number(mapObj[nationName]) || 0) + 1;
+      saveMissedFlagsMap(mapObj);
+    }
+    var sb = document.getElementById("flag-streak-badge");
+    if (sb) sb.textContent = "🔥 Streak: " + flagStreak;
+  }
+
+  function updateWeakestDropdownCount() {
+    var opt = document.getElementById("opt-flag-weakest");
+    if (!opt) return;
+    var cnt = Object.keys(getMissedFlagsMap()).length;
+    opt.textContent = "🔴 My Missed / Weakest Flags (" + cnt + ")";
+  }
+
+  function rowToFlagItem(r) {
+    return {
+      name: r[0],
+      region: r[1],
+      iso2: r[2],
+      capital: r[3] || "Capital",
+      lat: Number(r[4]) || 0,
+      lng: Number(r[5]) || 0,
+      subregion: r[6] || r[1],
+      svMajor: Boolean(r[7]),
+      twinGroup: r[8] || "",
+      twinNote: r[9] || ""
+    };
+  }
+
+  function getFilteredFlagNations() {
+    var list = [];
+    var missedMap = getMissedFlagsMap();
+    for (var i = 0; i < RAW_FLAG_NATIONS.length; i++) {
+      var r = RAW_FLAG_NATIONS[i];
+      if (flagContinent === "All") {
+        list.push(rowToFlagItem(r));
+      } else if (flagContinent === "SV_Majors") {
+        if (r[7]) list.push(rowToFlagItem(r));
+      } else if (flagContinent === "Weakest") {
+        if (missedMap[r[0]]) list.push(rowToFlagItem(r));
+      } else if (r[1] === flagContinent) {
+        list.push(rowToFlagItem(r));
+      }
+    }
+    if (list.length === 0) {
+      for (var j = 0; j < RAW_FLAG_NATIONS.length; j++) {
+        list.push(rowToFlagItem(RAW_FLAG_NATIONS[j]));
+      }
+    }
+    return list;
+  }
+
+  function shuffleArrayInPlace(arr) {
+    for (var k = arr.length - 1; k > 0; k--) {
+      var idx = Math.floor(Math.random() * (k + 1));
+      var tmp = arr[k];
+      arr[k] = arr[idx];
+      arr[idx] = tmp;
+    }
+    return arr;
+  }
+
+  function buildShuffledFlagDeck() {
+    var pool = getFilteredFlagNations();
+    if (flagTrainerMode === "look_alikes") {
+      var twinBuckets = {};
+      for (var i = 0; i < pool.length; i++) {
+        var g = pool[i].twinGroup;
+        if (g) {
+          if (!twinBuckets[g]) twinBuckets[g] = [];
+          twinBuckets[g].push(pool[i]);
+        }
+      }
+      var groupKeys = shuffleArrayInPlace(Object.keys(twinBuckets));
+      var clustered = [];
+      for (var m = 0; m < groupKeys.length; m++) {
+        var cluster = shuffleArrayInPlace(twinBuckets[groupKeys[m]].slice(0));
+        for (var c = 0; c < cluster.length; c++) clustered.push(cluster[c]);
+      }
+      if (clustered.length > 0) return clustered;
+    }
+    return shuffleArrayInPlace(pool);
+  }
+
+  function getLocalFlagUrl(iso2) {
+    return "./flags/" + encodeURIComponent(iso2) + ".svg";
+  }
+
+  function getFallbackFlagUrl(iso2) {
+    return "https://flagcdn.com/" + encodeURIComponent(iso2) + ".svg";
+  }
+
+  function updateFlagProgressBadge() {
+    var badge = document.getElementById("flag-progress-badge");
+    if (!badge) return;
+    badge.textContent = "Card " + flagCursor + " / " + flagDeck.length;
+  }
+
+  function createDotElement(className) {
+    var el = document.createElement("div");
+    el.className = "map-dot-pin " + className;
+    return el;
+  }
+
+  function setupMapOverlayLayers() {
+    if (!flagStudyMap) return;
+    if (!flagStudyMap.getSource("country-border-src")) {
+      flagStudyMap.addSource("country-border-src", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] }
+      });
+      flagStudyMap.addLayer({
+        id: "country-border-fill",
+        type: "fill",
+        source: "country-border-src",
+        paint: {
+          "fill-color": ["coalesce", ["get", "color"], "#22c55e"],
+          "fill-opacity": 0.28
+        }
+      });
+      flagStudyMap.addLayer({
+        id: "country-border-line",
+        type: "line",
+        source: "country-border-src",
+        paint: {
+          "line-color": ["coalesce", ["get", "color"], "#22c55e"],
+          "line-width": 3
+        }
+      });
+    }
+    if (!flagStudyMap.getSource("guess-line-src")) {
+      flagStudyMap.addSource("guess-line-src", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] }
+      });
+      flagStudyMap.addLayer({
+        id: "guess-line-layer",
+        type: "line",
+        source: "guess-line-src",
+        paint: {
+          "line-color": "#facc15",
+          "line-width": 3,
+          "line-dasharray": [2, 2]
+        }
+      });
+    }
+    mapStyleReady = true;
+    if (pendingOverlayData) {
+      applyOverlayData(pendingOverlayData);
+      pendingOverlayData = null;
+    }
+  }
+
+  function applyOverlayData(data) {
+    if (!flagStudyMap || !mapStyleReady) {
+      pendingOverlayData = data;
+      return;
+    }
+    var bSrc = flagStudyMap.getSource("country-border-src");
+    var lSrc = flagStudyMap.getSource("guess-line-src");
+    if (bSrc) bSrc.setData(data.borderFc);
+    if (lSrc) lSrc.setData(data.lineFc);
+  }
+
+  function ensureFlagStudyMap() {
+    if (!flagStudyMap) {
+      flagStudyMap = new maplibregl.Map({
+        container: "flag-study-map",
+        style: MAP_STYLES[currentMapStyleIdx].url,
+        center: [0, 20],
+        zoom: 1,
+        attributionControl: true
+      });
+      flagStudyMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+
+      flagStudyMap.on("style.load", function() {
+        setupMapOverlayLayers();
+      });
+
+      flagStudyMap.on("click", function(e) {
+        if (flagTrainerMode !== "map_pin" || flagState !== "guessing") return;
+        flagUserPinCoords = { lat: e.lngLat.lat, lng: e.lngLat.lng };
+        if (flagUserPinMarker) {
+          flagUserPinMarker.setLngLat([flagUserPinCoords.lng, flagUserPinCoords.lat]);
+        } else {
+          flagUserPinMarker = new maplibregl.Marker({ element: createDotElement("map-dot-user") })
+            .setLngLat([flagUserPinCoords.lng, flagUserPinCoords.lat])
+            .addTo(flagStudyMap);
+        }
+        var actBtn = document.getElementById("btn-flag-action");
+        actBtn.disabled = false;
+        actBtn.textContent = "📍 Lock In Map Pin (Space)";
+        document.getElementById("flag-map-status-left").textContent = "📍 Pin placed! Press Space to lock in.";
+      });
+    }
+    setTimeout(function() {
+      if (flagStudyMap) flagStudyMap.resize();
+    }, 100);
+  }
+
+  window.cycleMapStyle = function() {
+    currentMapStyleIdx = (currentMapStyleIdx + 1) % MAP_STYLES.length;
+    var st = MAP_STYLES[currentMapStyleIdx];
+    var btn = document.getElementById("btn-map-style");
+    if (btn) btn.textContent = "🎨 Style: " + st.name;
+    if (flagStudyMap) {
+      mapStyleReady = false;
+      flagStudyMap.setStyle(st.url);
+    }
+  };
+
+  function clearFlagMapLayers() {
+    if (flagUserPinMarker) {
+      flagUserPinMarker.remove();
+      flagUserPinMarker = null;
+    }
+    if (flagTargetPinMarker) {
+      flagTargetPinMarker.remove();
+      flagTargetPinMarker = null;
+    }
+    applyOverlayData({
+      borderFc: { type: "FeatureCollection", features: [] },
+      lineFc: { type: "FeatureCollection", features: [] }
+    });
+  }
+
+  function isPointInRing(lng, lat, ring) {
+    var inside = false;
+    for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      var xi = ring[i][0], yi = ring[i][1];
+      var xj = ring[j][0], yj = ring[j][1];
+      var intersect = ((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  function isPointInPolygonRings(lng, lat, rings) {
+    if (!rings || rings.length === 0) return false;
+    if (!isPointInRing(lng, lat, rings[0])) return false;
+    for (var k = 1; k < rings.length; k++) {
+      if (isPointInRing(lng, lat, rings[k])) return false;
+    }
+    return true;
+  }
+
+  function isLatLngInsideGeoJson(lat, lng, geojson) {
+    if (!geojson || !geojson.type || !geojson.coordinates) return false;
+    if (geojson.type === "Polygon") {
+      return isPointInPolygonRings(lng, lat, geojson.coordinates);
+    } else if (geojson.type === "MultiPolygon") {
+      for (var i = 0; i < geojson.coordinates.length; i++) {
+        if (isPointInPolygonRings(lng, lat, geojson.coordinates[i])) return true;
+      }
+    }
+    return false;
+  }
+
+  function getGeoJsonBbox(geojson) {
+    if (!geojson || !geojson.type || !geojson.coordinates) return null;
+    var minLng = 180, maxLng = -180, minLat = 90, maxLat = -90, count = 0;
+    function scanRing(ring) {
+      if (!Array.isArray(ring)) return;
+      for (var i = 0; i < ring.length; i++) {
+        var pt = ring[i];
+        if (Array.isArray(pt) && pt.length >= 2) {
+          var x = Number(pt[0]), y = Number(pt[1]);
+          if (x < minLng) minLng = x;
+          if (x > maxLng) maxLng = x;
+          if (y < minLat) minLat = y;
+          if (y > maxLat) maxLat = y;
+          count++;
+        }
+      }
+    }
+    if (geojson.type === "Polygon") {
+      scanRing(geojson.coordinates[0]);
+    } else if (geojson.type === "MultiPolygon") {
+      for (var p = 0; p < geojson.coordinates.length; p++) {
+        if (geojson.coordinates[p] && geojson.coordinates[p][0]) {
+          scanRing(geojson.coordinates[p][0]);
+        }
+      }
+    }
+    if (count === 0) return null;
+    return [[minLng, minLat], [maxLng, maxLat]];
+  }
+
+  function isTinyGeoJsonBbox(geojson) {
+    var bbox = getGeoJsonBbox(geojson);
+    if (!bbox) return true;
+    var maxSpan = Math.max(bbox[1][0] - bbox[0][0], bbox[1][1] - bbox[0][1]);
+    return maxSpan < 1.5;
+  }
+
+  function precacheNextFlagImage() {
+    if (flagDeck && flagDeck.length > 0) {
+      var nextIdx = (flagCursor < flagDeck.length) ? flagCursor : 0;
+      var nextItem = flagDeck[nextIdx];
+      if (nextItem) {
+        var preImg = new Image();
+        preImg.src = getLocalFlagUrl(nextItem.iso2);
+      }
+    }
+  }
+
+  function renderCountryOnStudyMap(item, userCoords, onPinEvaluated) {
+    var panel = document.getElementById("flag-map-panel");
+    panel.style.display = "flex";
+    ensureFlagStudyMap();
+    clearFlagMapLayers();
+
+    flagTargetPinMarker = new maplibregl.Marker({ element: createDotElement("map-dot-target") })
+      .setLngLat([item.lng, item.lat])
+      .addTo(flagStudyMap);
+
+    var lineFc = { type: "FeatureCollection", features: [] };
+    if (userCoords) {
+      flagUserPinMarker = new maplibregl.Marker({ element: createDotElement("map-dot-user") })
+        .setLngLat([userCoords.lng, userCoords.lat])
+        .addTo(flagStudyMap);
+      lineFc.features.push({
+        type: "Feature",
+        geometry: {
+          type: "LineString",
+          coordinates: [[userCoords.lng, userCoords.lat], [item.lng, item.lat]]
+        },
+        properties: {}
+      });
+    }
+
+    var testedName = item.name;
+    loadStaticCountryBorders().then(function() {
+      if (!currentFlagItem || currentFlagItem.name !== testedName) return;
+      var geojson = getCountryGeometry(item);
+      var directHit = false;
+      var distKm = userCoords ? getDistanceKm(userCoords.lat, userCoords.lng, item.lat, item.lng) : 0;
+
+      if (userCoords) {
+        if (geojson && isLatLngInsideGeoJson(userCoords.lat, userCoords.lng, geojson)) {
+          directHit = true;
+        } else if ((!geojson || isTinyGeoJsonBbox(geojson)) && distKm <= 160) {
+          directHit = true;
+        }
+      }
+
+      var borderColor = (!userCoords || directHit) ? "#22c55e" : "#facc15";
+      var borderFc = { type: "FeatureCollection", features: [] };
+      if (geojson) {
+        borderFc.features.push({
+          type: "Feature",
+          geometry: geojson,
+          properties: { color: borderColor }
+        });
+      }
+
+      applyOverlayData({ borderFc: borderFc, lineFc: lineFc });
+
+      setTimeout(function() {
+        flagStudyMap.resize();
+        var bounds = new maplibregl.LngLatBounds([item.lng, item.lat], [item.lng, item.lat]);
+        if (userCoords) bounds.extend([userCoords.lng, userCoords.lat]);
+        var bbox = getGeoJsonBbox(geojson);
+        // Avoid antimeridian wrap distortion for countries spanning 180 deg (e.g. Russia, Fiji, USA)
+        if (bbox && (bbox[1][0] - bbox[0][0]) < 180) {
+          bounds.extend(bbox[0]);
+          bounds.extend(bbox[1]);
+        }
+        if (userCoords || (bbox && (bbox[1][0] - bbox[0][0]) < 180)) {
+          flagStudyMap.fitBounds(bounds, { padding: 36, maxZoom: userCoords ? 5.5 : 4.8, duration: 450 });
+        } else {
+          flagStudyMap.flyTo({ center: [item.lng, item.lat], zoom: 3.5, duration: 450 });
+        }
+      }, 90);
+
+      if (onPinEvaluated) onPinEvaluated(directHit, distKm);
+    });
+  }
+
+  window.toggleFlagMapOnReveal = function() {
+    flagShowMapOnReveal = !flagShowMapOnReveal;
+    dismissFlagOnboardingBubble();
+    var btn = document.getElementById("btn-flag-map-toggle");
+    if (btn) {
+      btn.textContent = flagShowMapOnReveal ? "🗺️ Map on Reveal: ON" : "🗺️ Map on Reveal: OFF";
+      btn.className = flagShowMapOnReveal ? "" : "off-state";
+    }
+    if (flagTrainerMode !== "map_pin") {
+      var panel = document.getElementById("flag-map-panel");
+      if (flagState === "revealed" && flagShowMapOnReveal && currentFlagItem) {
+        document.getElementById("flag-map-status-left").textContent = "🎯 " + currentFlagItem.name + " (" + currentFlagItem.capital + ")";
+        renderCountryOnStudyMap(currentFlagItem, null, null);
+      } else {
+        panel.style.display = "none";
+      }
+    }
+  };
+
+  function dismissFlagOnboardingBubble() {
+    if (!flagOnboardingBubbleDismissed) {
+      flagOnboardingBubbleDismissed = true;
+      var b = document.getElementById("flag-map-onboard-bubble");
+      if (b) b.style.display = "none";
+    }
+  }
+
+  function buildWordMaskLevel3(nameStr) {
+    var words = nameStr.split(" ");
+    var maskedWords = [];
+    for (var w = 0; w < words.length; w++) {
+      var word = words[w];
+      var chars = [word.charAt(0).toUpperCase()];
+      for (var c = 1; c < word.length; c++) {
+        var ch = word.charAt(c);
+        chars.push((ch === "-" || ch === "'") ? ch : "_");
+      }
+      maskedWords.push(chars.join(" "));
+    }
+    var letterCount = nameStr.replace(/[^a-zA-Z]/g, "").length;
+    return words.length + (words.length === 1 ? " Word (" : " Words (") + letterCount + " Letters): " + maskedWords.join("   ");
+  }
+
+  function buildWordMaskLevel4(nameStr) {
+    var words = nameStr.split(" ");
+    var maskedWords = [];
+    for (var w = 0; w < words.length; w++) {
+      var word = words[w];
+      var chars = [];
+      for (var c = 0; c < word.length; c++) {
+        var ch = word.charAt(c);
+        if (c === 0 || c === word.length - 1 || c % 2 === 1 || ch === "-" || ch === "'") {
+          chars.push(ch.toUpperCase());
+        } else {
+          chars.push("_");
+        }
+      }
+      maskedWords.push(chars.join(" "));
+    }
+    return "Partial Fill: " + maskedWords.join("   ");
+  }
+
+  window.triggerProgressiveFlagHint = function() {
+    if (flagState !== "guessing" || !currentFlagItem || currentHintLevel >= 4) return;
+    currentHintLevel++;
+    var drawer = document.getElementById("flag-hints-drawer");
+    drawer.style.display = "flex";
+
+    var chip = document.createElement("span");
+    chip.className = "hint-chip";
+    if (currentHintLevel === 1) {
+      var fam = currentFlagItem.twinGroup ? (" • 👯 " + currentFlagItem.twinGroup) : "";
+      chip.textContent = "🌍 Region: " + currentFlagItem.subregion + fam;
+    } else if (currentHintLevel === 2) {
+      chip.textContent = "🏛️ Capital: " + currentFlagItem.capital;
+      if (flagTrainerMode === "map_pin" && flagStudyMap) {
+        flagStudyMap.easeTo({ center: [currentFlagItem.lng, currentFlagItem.lat], duration: 500 });
+      }
+    } else if (currentHintLevel === 3) {
+      chip.textContent = "🔤 " + buildWordMaskLevel3(currentFlagItem.name);
+    } else if (currentHintLevel === 4) {
+      chip.textContent = "🧩 " + buildWordMaskLevel4(currentFlagItem.name);
+    }
+    drawer.appendChild(chip);
+
+    var hBtn = document.getElementById("btn-flag-hint");
+    hBtn.textContent = "💡 Hint " + currentHintLevel + "/4 (H)";
+    if (currentHintLevel >= 4) hBtn.disabled = true;
+  };
+
+  function setupMultipleChoiceOptions(correctItem) {
+    var grid = document.getElementById("flag-mc-grid");
+    if (flagTrainerMode !== "multiple_choice") {
+      grid.style.display = "none";
+      return;
+    }
+    grid.style.display = "grid";
+
+    var sameTwin = [];
+    var sameCont = [];
+    var allOthers = [];
+    for (var i = 0; i < RAW_FLAG_NATIONS.length; i++) {
+      var cand = rowToFlagItem(RAW_FLAG_NATIONS[i]);
+      if (cand.name === correctItem.name) continue;
+      if (correctItem.twinGroup && cand.twinGroup === correctItem.twinGroup) {
+        sameTwin.push(cand);
+      } else if (cand.region === correctItem.region) {
+        sameCont.push(cand);
+      } else {
+        allOthers.push(cand);
+      }
+    }
+    shuffleArrayInPlace(sameTwin);
+    shuffleArrayInPlace(sameCont);
+    shuffleArrayInPlace(allOthers);
+
+    var pool = sameTwin.concat(sameCont).concat(allOthers);
+    var choices = [correctItem, pool[0], pool[1], pool[2]];
+    flagMcChoices = shuffleArrayInPlace(choices);
+
+    for (var b = 0; b < 4; b++) {
+      var btn = document.getElementById("mc-btn-" + b);
+      btn.disabled = false;
+      btn.className = "mc-choice-btn";
+      btn.innerHTML = "<span>" + flagMcChoices[b].name + "</span><span style='color:#64748b; font-size:12px;'>[" + (b + 1) + "]</span>";
+    }
+  }
+
+  window.submitFlagMcChoice = function(choiceIdx) {
+    if (flagTrainerMode !== "multiple_choice" || flagState !== "guessing") return;
+    var picked = flagMcChoices[choiceIdx];
+    if (!picked || !currentFlagItem) return;
+
+    var isCorrect = (picked.name === currentFlagItem.name);
+    for (var b = 0; b < 4; b++) {
+      var btn = document.getElementById("mc-btn-" + b);
+      btn.disabled = true;
+      if (flagMcChoices[b].name === currentFlagItem.name) {
+        btn.className = "mc-choice-btn mc-correct";
+      } else if (b === choiceIdx && !isCorrect) {
+        btn.className = "mc-choice-btn mc-wrong";
+      }
+    }
+    recordFlagOutcome(currentFlagItem.name, isCorrect);
+    revealCurrentFlagCard(isCorrect ? "✅ Correct! — " : "❌ Missed! It is ");
+  };
+
+  function revealCurrentFlagCard(prefixText) {
+    flagState = "revealed";
+    var hBtn = document.getElementById("btn-flag-hint");
+    if (hBtn) hBtn.disabled = true;
+
+    var nName = document.getElementById("flag-nation-name");
+    nName.style.color = "#facc15";
+    nName.style.fontSize = "23px";
+    nName.textContent = (prefixText || "") + currentFlagItem.name;
+
+    var subEl = document.getElementById("flag-nation-sub");
+    subEl.textContent = "🌍 " + currentFlagItem.subregion + "  |  🏛️ Capital: " + currentFlagItem.capital;
+
+    var twinBox = document.getElementById("flag-twin-box");
+    if (currentFlagItem.twinNote) {
+      twinBox.style.display = "block";
+      var grpTitle = currentFlagItem.twinGroup ? ("[" + currentFlagItem.twinGroup + "] ") : "";
+      twinBox.innerHTML = "🔍 <b>Visual ID Note:</b> " + grpTitle + currentFlagItem.twinNote;
+    } else {
+      twinBox.style.display = "none";
+    }
+
+    var againBtn = document.getElementById("btn-flag-again");
+    var actBtn = document.getElementById("btn-flag-action");
+    actBtn.disabled = false;
+    actBtn.className = "next-state";
+
+    if (flagTrainerMode === "smart_study") {
+      againBtn.style.display = "inline-block";
+      actBtn.textContent = "🟢 Got It! Next Flag (Space)";
+    } else {
+      againBtn.style.display = "none";
+      actBtn.textContent = "➡️ Next Flag (Space)";
+    }
+
+    if (flagTrainerMode === "map_pin") {
+      var uCoords = flagUserPinCoords;
+      renderCountryOnStudyMap(currentFlagItem, uCoords, function(directHit, distKm) {
+        recordFlagOutcome(currentFlagItem.name, directHit);
+        if (directHit) {
+          nName.style.color = "#4ade80";
+          nName.textContent = "🎯 Direct Hit! — " + currentFlagItem.name;
+          document.getElementById("flag-map-status-left").textContent = "✅ Inside " + currentFlagItem.name + "!";
+        } else {
+          nName.style.color = "#facc15";
+          nName.textContent = "📍 " + currentFlagItem.name + " (" + distKm.toFixed(0) + " km from center)";
+          document.getElementById("flag-map-status-left").textContent = "📏 Distance: " + distKm.toFixed(0) + " km";
+        }
+      });
+    } else if (flagShowMapOnReveal) {
+      document.getElementById("flag-map-status-left").textContent = "🎯 " + currentFlagItem.name + " (" + currentFlagItem.capital + ")";
+      renderCountryOnStudyMap(currentFlagItem, null, null);
+    }
+  }
+
+  window.gradeFlagCard = function(gotIt) {
+    if (flagState !== "revealed" || !currentFlagItem) return;
+    dismissFlagOnboardingBubble();
+    recordFlagOutcome(currentFlagItem.name, gotIt);
+    if (!gotIt) {
+      var insertAt = Math.min(flagDeck.length, flagCursor + 4);
+      flagDeck.splice(insertAt, 0, currentFlagItem);
+    }
+    loadNextFlagCard();
+  };
+
+  function loadNextFlagCard() {
+    if (flagSeenCount >= 1) {
+      dismissFlagOnboardingBubble();
+    }
+    if (flagCursor >= flagDeck.length) {
+      flagDeck = buildShuffledFlagDeck();
+      flagCursor = 0;
+    }
+    currentFlagItem = flagDeck[flagCursor];
+    flagCursor++;
+    flagSeenCount++;
+    flagState = "guessing";
+    currentHintLevel = 0;
+    flagUserPinCoords = null;
+    updateFlagProgressBadge();
+
+    var drawer = document.getElementById("flag-hints-drawer");
+    drawer.innerHTML = "";
+    drawer.style.display = "none";
+
+    var hBtn = document.getElementById("btn-flag-hint");
+    hBtn.disabled = false;
+    hBtn.textContent = "💡 Hint 0/4 (H)";
+
+    document.getElementById("btn-flag-again").style.display = "none";
+    document.getElementById("flag-twin-box").style.display = "none";
+
+    var imgEl = document.getElementById("flag-img");
+    var loadMsg = document.getElementById("flag-loading");
+    imgEl.style.display = "none";
+    loadMsg.style.display = "block";
+    loadMsg.textContent = "⏳ Loading Flag...";
+
+    var triedFallback = false;
+    imgEl.onload = function() {
+      loadMsg.style.display = "none";
+      imgEl.style.display = "block";
+    };
+    imgEl.onerror = function() {
+      if (!triedFallback) {
+        triedFallback = true;
+        imgEl.src = getFallbackFlagUrl(currentFlagItem.iso2);
+      } else {
+        loadMsg.textContent = "⚠️ Could not load flag SVG.";
+      }
+    };
+    imgEl.src = getLocalFlagUrl(currentFlagItem.iso2);
+
+    setupMultipleChoiceOptions(currentFlagItem);
+
+    var nName = document.getElementById("flag-nation-name");
+    nName.style.color = "#64748b";
+    nName.style.fontSize = "15px";
+    document.getElementById("flag-nation-sub").textContent = "";
+
+    var mapPanel = document.getElementById("flag-map-panel");
+    var actBtn = document.getElementById("btn-flag-action");
+    actBtn.className = "";
+
+    clearFlagMapLayers();
+    document.getElementById("flag-map-status-left").textContent = "🎯 " + currentFlagItem.name + " (" + currentFlagItem.capital + ")";
+
+    if (flagTrainerMode === "map_pin") {
+      mapPanel.style.display = "flex";
+      ensureFlagStudyMap();
+      flagStudyMap.jumpTo({ center: [0, 20], zoom: 1 });
+      document.getElementById("flag-map-status-left").textContent = "📍 Click the map to drop your country pin";
+      nName.textContent = "Find this flag's country on the map, then lock in your pin!";
+      actBtn.disabled = true;
+      actBtn.textContent = "📍 Click Map to Place Country Pin";
+    } else if (flagTrainerMode === "multiple_choice") {
+      mapPanel.style.display = "none";
+      nName.textContent = "Select one of the 4 nations above (Keys 1-4) or click Reveal!";
+      actBtn.disabled = false;
+      actBtn.textContent = "👁️ Skip / Reveal Answer (Space)";
+    } else {
+      mapPanel.style.display = "none";
+      nName.textContent = "Make your mental guess, press H for a progressive hint, or Reveal!";
+      actBtn.disabled = false;
+      actBtn.textContent = "👁️ Reveal Nation (Space)";
+    }
+
+    precacheNextFlagImage();
+  }
+
+  window.handleFlagMainButton = function() {
+    if (flagState === "guessing") {
+      if (flagTrainerMode === "map_pin" && !flagUserPinCoords) return;
+      revealCurrentFlagCard("");
+    } else if (flagState === "revealed") {
+      if (flagTrainerMode === "smart_study") {
+        gradeFlagCard(true);
+      } else {
+        dismissFlagOnboardingBubble();
+        loadNextFlagCard();
+      }
+    }
+  };
+
+  window.startFlagTrainerRun = function(modeVal) {
+    updateWeakestDropdownCount();
+    flagTrainerMode = modeVal || document.getElementById("flag-mode-select").value;
+    var contSel = document.getElementById("flag-continent-select");
+    if (contSel) flagContinent = contSel.value;
+    flagDeck = buildShuffledFlagDeck();
+    var optEndlessNr = document.getElementById("opt-flag-endless-nr");
+    if (optEndlessNr) {
+      optEndlessNr.textContent = "♾️ Classic Deck Sweep (" + flagDeck.length + " Flags)";
+    }
+    flagCursor = 0;
+    flagSeenCount = 0;
+    loadNextFlagCard();
+  };
+
+  window.changeFlagContinent = function(newContinent) {
+    flagContinent = newContinent;
+    startFlagTrainerRun(flagTrainerMode);
+  };
+
+  window.changeFlagTrainerMode = function(newMode) {
+    startFlagTrainerRun(newMode);
+  };
+
+  window.addEventListener("keydown", function(e) {
+    var linearOverlay = document.getElementById("linear-modal-overlay");
+    if (linearOverlay && linearOverlay.classList.contains("open")) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeLinearModal();
+      }
+      return;
+    }
+    if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.isContentEditable)) return;
+    if (e.code === "Space" || e.code === "Enter") {
+      e.preventDefault();
+      handleFlagMainButton();
+    } else if (e.key === "h" || e.key === "H") {
+      e.preventDefault();
+      triggerProgressiveFlagHint();
+    } else if ((e.key === "r" || e.key === "R") && flagState === "revealed" && flagTrainerMode === "smart_study") {
+      e.preventDefault();
+      gradeFlagCard(false);
+    } else if (flagTrainerMode === "multiple_choice" && flagState === "guessing") {
+      if (e.key === "1") submitFlagMcChoice(0);
+      if (e.key === "2") submitFlagMcChoice(1);
+      if (e.key === "3") submitFlagMcChoice(2);
+      if (e.key === "4") submitFlagMcChoice(3);
+    }
+  });
+
+  // =========================================================================
+  // Linear In-App Task & Bug Tracking Integration
+  // =========================================================================
+  var LINEAR_API_URL = "https://api.linear.app/graphql";
+  var LINEAR_KEY_STORAGE = "flag_trainer_linear_api_key_v1";
+  var LINEAR_PREFS_STORAGE = "flag_trainer_linear_prefs_v1";
+
+  var linearState = {
+    connected: false,
+    apiKey: "",
+    viewer: null,
+    organization: null,
+    teams: [],
+    projects: [],
+    labels: [],
+    selectedTeamId: "",
+    selectedProjectId: "",
+    activeTab: "create"
+  };
+
+  function getStoredLinearKey() {
+    try { return (localStorage.getItem(LINEAR_KEY_STORAGE) || "").trim(); } catch (e) { return ""; }
+  }
+
+  function saveStoredLinearKey(key) {
+    try {
+      if (key) localStorage.setItem(LINEAR_KEY_STORAGE, key);
+      else localStorage.removeItem(LINEAR_KEY_STORAGE);
+    } catch (e) {}
+  }
+
+  function getStoredLinearPrefs() {
+    try {
+      var raw = localStorage.getItem(LINEAR_PREFS_STORAGE);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) { return {}; }
+  }
+
+  function saveStoredLinearPrefs() {
+    try {
+      localStorage.setItem(LINEAR_PREFS_STORAGE, JSON.stringify({
+        teamId: linearState.selectedTeamId,
+        projectId: linearState.selectedProjectId
+      }));
+    } catch (e) {}
+  }
+
+  function linearGraphQL(query, variables, explicitKey) {
+    var token = explicitKey || linearState.apiKey || getStoredLinearKey();
+    if (!token) return Promise.reject(new Error("No Linear API key configured."));
+    return fetch(LINEAR_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": token
+      },
+      body: JSON.stringify({ query: query, variables: variables || undefined })
+    })
+      .then(function(resp) {
+        return resp.json().catch(function() { return {}; }).then(function(data) {
+          if (!resp.ok) {
+            var errMsg = (data && data.errors && data.errors[0] && data.errors[0].message)
+              ? data.errors[0].message
+              : ("HTTP " + resp.status);
+            throw new Error(errMsg);
+          }
+          if (data && data.errors && data.errors.length) {
+            throw new Error(data.errors[0].message || "Linear GraphQL error");
+          }
+          return data.data;
+        });
+      });
+  }
+
+  function setLinearMsg(elId, type, text, linkHref, linkLabel) {
+    var el = document.getElementById(elId);
+    if (!el) return;
+    el.textContent = "";
+    el.className = "linear-status-msg" + (type ? (" " + type) : "");
+    if (!type) return;
+    el.appendChild(document.createTextNode(text));
+    if (linkHref && /^https:\/\//i.test(linkHref)) {
+      el.appendChild(document.createTextNode(" "));
+      var a = document.createElement("a");
+      a.href = linkHref;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = linkLabel || linkHref;
+      el.appendChild(a);
+    }
+  }
+
+  function getSelectedLinearTeam() {
+    for (var i = 0; i < linearState.teams.length; i++) {
+      if (linearState.teams[i].id === linearState.selectedTeamId) return linearState.teams[i];
+    }
+    return linearState.teams[0] || null;
+  }
+
+  function updateLinearHeaderBadge() {
+    var dot = document.getElementById("linear-conn-dot");
+    var pill = document.getElementById("linear-ws-pill");
+    var wsUi = document.getElementById("linear-workspace-ui");
+    var targetBox = document.getElementById("linear-target-selectors");
+    var discBtn = document.getElementById("btn-linear-disconnect");
+
+    if (dot) dot.className = "linear-dot" + (linearState.connected ? " connected" : "");
+    if (linearState.connected && linearState.organization) {
+      var team = getSelectedLinearTeam();
+      if (pill) {
+        pill.style.display = "inline-block";
+        pill.textContent = linearState.organization.urlKey + (team ? (" · " + team.key) : "");
+      }
+      if (wsUi) wsUi.style.display = "flex";
+      if (targetBox) targetBox.style.display = "grid";
+      if (discBtn) discBtn.style.display = "inline-block";
+    } else {
+      if (pill) pill.style.display = "none";
+      if (wsUi) wsUi.style.display = "none";
+      if (targetBox) targetBox.style.display = "none";
+      if (discBtn) discBtn.style.display = "none";
+    }
+  }
+
+  function populateLinearSelectors() {
+    var teamSel = document.getElementById("linear-team-select");
+    var projSel = document.getElementById("linear-project-select");
+    var labelSel = document.getElementById("linear-issue-label");
+    var prefs = getStoredLinearPrefs();
+
+    if (teamSel) {
+      teamSel.textContent = "";
+      var chosenTeamId = "";
+      for (var i = 0; i < linearState.teams.length; i++) {
+        var t = linearState.teams[i];
+        var opt = document.createElement("option");
+        opt.value = t.id;
+        opt.textContent = t.name + " (" + t.key + ")";
+        teamSel.appendChild(opt);
+        if (prefs.teamId && t.id === prefs.teamId) chosenTeamId = t.id;
+      }
+      if (!chosenTeamId) {
+        for (var j = 0; j < linearState.teams.length; j++) {
+          if (linearState.teams[j].key === "ZAC") { chosenTeamId = linearState.teams[j].id; break; }
+        }
+      }
+      if (!chosenTeamId && linearState.teams.length) chosenTeamId = linearState.teams[0].id;
+      linearState.selectedTeamId = chosenTeamId;
+      teamSel.value = chosenTeamId;
+    }
+
+    if (projSel) {
+      projSel.textContent = "";
+      var noneOpt = document.createElement("option");
+      noneOpt.value = "";
+      noneOpt.textContent = "(Team level — no project)";
+      projSel.appendChild(noneOpt);
+
+      var chosenProjId = "";
+      for (var p = 0; p < linearState.projects.length; p++) {
+        var pr = linearState.projects[p];
+        var pOpt = document.createElement("option");
+        pOpt.value = pr.id;
+        pOpt.textContent = pr.name;
+        projSel.appendChild(pOpt);
+        if (prefs.projectId && pr.id === prefs.projectId) chosenProjId = pr.id;
+      }
+      if (!chosenProjId) {
+        for (var q = 0; q < linearState.projects.length; q++) {
+          if (String(linearState.projects[q].name || "").toLowerCase() === "flag trainer") {
+            chosenProjId = linearState.projects[q].id;
+            break;
+          }
+        }
+      }
+      linearState.selectedProjectId = chosenProjId;
+      projSel.value = chosenProjId;
+    }
+
+    if (labelSel) {
+      labelSel.textContent = "";
+      var emptyLabel = document.createElement("option");
+      emptyLabel.value = "";
+      emptyLabel.textContent = "None";
+      labelSel.appendChild(emptyLabel);
+      for (var l = 0; l < linearState.labels.length; l++) {
+        var lb = linearState.labels[l];
+        var lOpt = document.createElement("option");
+        lOpt.value = lb.id;
+        lOpt.textContent = lb.name;
+        labelSel.appendChild(lOpt);
+      }
+    }
+
+    saveStoredLinearPrefs();
+    updateLinearHeaderBadge();
+  }
+
+  function hydrateLinearWorkspace(apiKey, silent) {
+    var query = [
+      "{",
+      "  viewer { id name email }",
+      "  organization { id name urlKey }",
+      "  teams { nodes { id key name states { nodes { id name type position } } } }",
+      "  projects(first: 50) { nodes { id name state } }",
+      "  issueLabels(first: 50) { nodes { id name color } }",
+      "}"
+    ].join("\n");
+
+    return linearGraphQL(query, null, apiKey).then(function(data) {
+      linearState.connected = true;
+      linearState.apiKey = apiKey;
+      linearState.viewer = data.viewer;
+      linearState.organization = data.organization;
+      linearState.teams = (data.teams && data.teams.nodes) ? data.teams.nodes : [];
+      linearState.projects = (data.projects && data.projects.nodes) ? data.projects.nodes : [];
+      linearState.labels = (data.issueLabels && data.issueLabels.nodes) ? data.issueLabels.nodes : [];
+      saveStoredLinearKey(apiKey);
+      populateLinearSelectors();
+      if (!silent) {
+        setLinearMsg("linear-settings-status", "ok", "Connected as " + data.viewer.name + " (" + data.organization.name + ").");
+        var box = document.getElementById("linear-settings-box");
+        if (box) box.classList.add("hidden");
+      }
+      return data;
+    });
+  }
+
+  function buildStudyContextSummary(forPreview) {
+    var modeSel = document.getElementById("flag-mode-select");
+    var contSel = document.getElementById("flag-continent-select");
+    var modeLabel = modeSel && modeSel.selectedIndex >= 0 ? modeSel.options[modeSel.selectedIndex].text : flagTrainerMode;
+    var deckLabel = contSel && contSel.selectedIndex >= 0 ? contSel.options[contSel.selectedIndex].text : flagContinent;
+    var mapStyleName = (MAP_STYLES[currentMapStyleIdx] && MAP_STYLES[currentMapStyleIdx].name) || "Liberty";
+
+    if (forPreview) {
+      var cardText = currentFlagItem
+        ? (flagState === "revealed" ? (currentFlagItem.name + " (" + currentFlagItem.iso2 + ")") : "Active card (hidden until revealed)")
+        : "None";
+      return "Deck: " + flagContinent + " · Mode: " + flagTrainerMode + " · Card: " + cardText + " · Streak: " + flagStreak;
+    }
+
+    var lines = [
+      "",
+      "---",
+      "**Flag Trainer Session Context**",
+      "- **Deck:** " + deckLabel,
+      "- **Mode:** " + modeLabel,
+      "- **Card Progress:** " + flagCursor + " / " + flagDeck.length + " (" + flagState + ")",
+      "- **Active Flag:** " + (currentFlagItem ? (currentFlagItem.name + " (`" + currentFlagItem.iso2 + "`, " + currentFlagItem.region + ")") : "None"),
+      "- **Hint Level:** " + currentHintLevel + " / 4",
+      "- **Map on Reveal:** " + (flagShowMapOnReveal ? "ON" : "OFF") + " (Style: " + mapStyleName + ")",
+      "- **Streak:** " + flagStreak + " | **Viewport:** " + window.innerWidth + "x" + window.innerHeight
+    ];
+    return lines.join("\n");
+  }
+
+  function updateLinearContextPreview() {
+    var el = document.getElementById("linear-ctx-preview");
+    if (el) el.textContent = buildStudyContextSummary(true);
+  }
+
+  window.openLinearModal = function() {
+    var overlay = document.getElementById("linear-modal-overlay");
+    if (!overlay) return;
+    overlay.classList.add("open");
+    updateLinearContextPreview();
+    setLinearMsg("linear-create-status", "", "");
+
+    var settingsBox = document.getElementById("linear-settings-box");
+    var keyInput = document.getElementById("linear-api-key-input");
+    if (linearState.connected) {
+      if (settingsBox) settingsBox.classList.add("hidden");
+      if (linearState.activeTab === "list") refreshLinearIssues();
+      var titleEl = document.getElementById("linear-issue-title");
+      if (titleEl && linearState.activeTab === "create") titleEl.focus();
+    } else {
+      if (settingsBox) settingsBox.classList.remove("hidden");
+      var saved = getStoredLinearKey();
+      if (keyInput && !keyInput.value && saved) keyInput.value = saved;
+      if (keyInput) keyInput.focus();
+    }
+  };
+
+  window.closeLinearModal = function() {
+    var overlay = document.getElementById("linear-modal-overlay");
+    if (overlay) overlay.classList.remove("open");
+  };
+
+  window.toggleLinearSettings = function() {
+    var box = document.getElementById("linear-settings-box");
+    if (!box) return;
+    box.classList.toggle("hidden");
+  };
+
+  window.connectLinearFromInput = function() {
+    var input = document.getElementById("linear-api-key-input");
+    var btn = document.getElementById("btn-linear-connect");
+    var key = input ? input.value.trim() : "";
+    if (!key) {
+      setLinearMsg("linear-settings-status", "err", "Paste your Linear Personal API Key first.");
+      return;
+    }
+    if (btn) { btn.disabled = true; btn.textContent = "Connecting..."; }
+    setLinearMsg("linear-settings-status", "", "");
+    hydrateLinearWorkspace(key, false)
+      .then(function() {
+        if (input) input.value = "";
+        if (linearState.activeTab === "list") refreshLinearIssues();
+      })
+      .catch(function(err) {
+        setLinearMsg("linear-settings-status", "err", "Connection failed: " + (err.message || err));
+      })
+      .finally(function() {
+        if (btn) { btn.disabled = false; btn.textContent = "Connect"; }
+      });
+  };
+
+  window.disconnectLinear = function() {
+    saveStoredLinearKey("");
+    linearState.connected = false;
+    linearState.apiKey = "";
+    linearState.viewer = null;
+    linearState.organization = null;
+    linearState.teams = [];
+    linearState.projects = [];
+    linearState.labels = [];
+    updateLinearHeaderBadge();
+    var box = document.getElementById("linear-settings-box");
+    if (box) box.classList.remove("hidden");
+    setLinearMsg("linear-settings-status", "ok", "Disconnected. API key removed from this browser.");
+  };
+
+  window.onLinearTargetChange = function() {
+    var teamSel = document.getElementById("linear-team-select");
+    var projSel = document.getElementById("linear-project-select");
+    if (teamSel) linearState.selectedTeamId = teamSel.value;
+    if (projSel) linearState.selectedProjectId = projSel.value;
+    saveStoredLinearPrefs();
+    updateLinearHeaderBadge();
+    if (linearState.activeTab === "list") refreshLinearIssues();
+  };
+
+  window.switchLinearTab = function(tabName) {
+    linearState.activeTab = tabName;
+    var cTab = document.getElementById("linear-tab-create");
+    var lTab = document.getElementById("linear-tab-list");
+    var cPanel = document.getElementById("linear-create-panel");
+    var lPanel = document.getElementById("linear-list-panel");
+    if (cTab) cTab.className = "linear-tab-btn" + (tabName === "create" ? " active" : "");
+    if (lTab) lTab.className = "linear-tab-btn" + (tabName === "list" ? " active" : "");
+    if (cPanel) cPanel.style.display = tabName === "create" ? "flex" : "none";
+    if (lPanel) lPanel.style.display = tabName === "list" ? "flex" : "none";
+    if (tabName === "list") refreshLinearIssues();
+  };
+
+  window.submitLinearIssueForm = function(e) {
+    if (e) e.preventDefault();
+    if (!linearState.connected || !linearState.selectedTeamId) {
+      setLinearMsg("linear-create-status", "err", "Connect your Linear API key in Settings first.");
+      return;
+    }
+    var titleEl = document.getElementById("linear-issue-title");
+    var descEl = document.getElementById("linear-issue-desc");
+    var labelEl = document.getElementById("linear-issue-label");
+    var prioEl = document.getElementById("linear-issue-priority");
+    var ctxEl = document.getElementById("linear-attach-context");
+    var submitBtn = document.getElementById("btn-linear-submit");
+
+    var title = titleEl ? titleEl.value.trim() : "";
+    if (!title) return;
+
+    var desc = descEl ? descEl.value.trim() : "";
+    if (ctxEl && ctxEl.checked) {
+      desc = (desc ? (desc + "\n") : "") + buildStudyContextSummary(false);
+    }
+
+    var inputObj = {
+      teamId: linearState.selectedTeamId,
+      title: title,
+      priority: prioEl ? Number(prioEl.value) : 0
+    };
+    if (desc) inputObj.description = desc;
+    if (linearState.selectedProjectId) inputObj.projectId = linearState.selectedProjectId;
+    if (labelEl && labelEl.value) inputObj.labelIds = [labelEl.value];
+
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Creating..."; }
+    setLinearMsg("linear-create-status", "", "");
+
+    var mutation = [
+      "mutation($input: IssueCreateInput!) {",
+      "  issueCreate(input: $input) {",
+      "    success",
+      "    issue { id identifier title url state { name } }",
+      "  }",
+      "}"
+    ].join("\n");
+
+    linearGraphQL(mutation, { input: inputObj })
+      .then(function(data) {
+        var iss = data && data.issueCreate && data.issueCreate.issue;
+        if (!iss) throw new Error("Issue creation returned empty response.");
+        setLinearMsg("linear-create-status", "ok", "Created " + iss.identifier + ": " + iss.title + ".", iss.url, "Open in Linear ↗");
+        if (titleEl) titleEl.value = "";
+        if (descEl) descEl.value = "";
+      })
+      .catch(function(err) {
+        setLinearMsg("linear-create-status", "err", "Failed to create issue: " + (err.message || err));
+      })
+      .finally(function() {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Create Linear Issue"; }
+      });
+  };
+
+  function updateLinearIssueState(issueId, newStateId, selectEl) {
+    if (selectEl) selectEl.disabled = true;
+    var mutation = [
+      "mutation($id: String!, $input: IssueUpdateInput!) {",
+      "  issueUpdate(id: $id, input: $input) {",
+      "    success",
+      "    issue { id state { id name } }",
+      "  }",
+      "}"
+    ].join("\n");
+    linearGraphQL(mutation, { id: issueId, input: { stateId: newStateId } })
+      .then(function() {
+        setLinearMsg("linear-list-status", "", "");
+      })
+      .catch(function(err) {
+        setLinearMsg("linear-list-status", "err", "Could not update status: " + (err.message || err));
+        refreshLinearIssues();
+      })
+      .finally(function() {
+        if (selectEl) selectEl.disabled = false;
+      });
+  }
+
+  window.refreshLinearIssues = function() {
+    if (!linearState.connected) return;
+    var listEl = document.getElementById("linear-issue-list");
+    var filterEl = document.getElementById("linear-list-filter");
+    var filterMode = filterEl ? filterEl.value : "open";
+    if (listEl) {
+      listEl.textContent = "";
+      var loading = document.createElement("div");
+      loading.className = "linear-hint-text";
+      loading.textContent = "Loading issues from Linear...";
+      listEl.appendChild(loading);
+    }
+
+    var filterObj = {};
+    if (linearState.selectedTeamId) filterObj.team = { id: { eq: linearState.selectedTeamId } };
+    if (linearState.selectedProjectId) filterObj.project = { id: { eq: linearState.selectedProjectId } };
+    if (filterMode === "open") {
+      filterObj.state = { type: { nin: ["completed", "canceled"] } };
+    }
+
+    var query = [
+      "query($filter: IssueFilter) {",
+      "  issues(first: 30, filter: $filter) {",
+      "    nodes { id identifier title url priority state { id name type } }",
+      "  }",
+      "}"
+    ].join("\n");
+
+    linearGraphQL(query, { filter: filterObj })
+      .then(function(data) {
+        var issues = (data && data.issues && data.issues.nodes) ? data.issues.nodes : [];
+        if (!listEl) return;
+        listEl.textContent = "";
+        setLinearMsg("linear-list-status", "", "");
+        if (!issues.length) {
+          var empty = document.createElement("div");
+          empty.className = "linear-hint-text";
+          empty.textContent = "No matching issues found in this view.";
+          listEl.appendChild(empty);
+          return;
+        }
+        var team = getSelectedLinearTeam();
+        var teamStates = (team && team.states && team.states.nodes)
+          ? team.states.nodes.slice().sort(function(a, b) { return a.position - b.position; })
+          : [];
+
+        for (var i = 0; i < issues.length; i++) {
+          (function(iss) {
+            var row = document.createElement("div");
+            row.className = "linear-issue-row";
+
+            var main = document.createElement("div");
+            main.className = "linear-issue-main";
+            var top = document.createElement("div");
+            top.className = "linear-issue-top";
+
+            var idSpan = document.createElement("span");
+            idSpan.className = "linear-issue-id";
+            idSpan.textContent = iss.identifier;
+            top.appendChild(idSpan);
+
+            var link = document.createElement("a");
+            link.className = "linear-issue-link";
+            link.textContent = iss.title;
+            if (iss.url && /^https:\/\//i.test(iss.url)) {
+              link.href = iss.url;
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+            }
+            top.appendChild(link);
+            main.appendChild(top);
+            row.appendChild(main);
+
+            if (teamStates.length) {
+              var stSel = document.createElement("select");
+              stSel.className = "linear-state-select";
+              stSel.setAttribute("aria-label", "Status for " + iss.identifier);
+              for (var s = 0; s < teamStates.length; s++) {
+                var st = teamStates[s];
+                var sOpt = document.createElement("option");
+                sOpt.value = st.id;
+                sOpt.textContent = st.name;
+                if (iss.state && st.id === iss.state.id) sOpt.selected = true;
+                stSel.appendChild(sOpt);
+              }
+              stSel.addEventListener("change", function() {
+                updateLinearIssueState(iss.id, stSel.value, stSel);
+              });
+              row.appendChild(stSel);
+            }
+            listEl.appendChild(row);
+          })(issues[i]);
+        }
+      })
+      .catch(function(err) {
+        if (listEl) listEl.textContent = "";
+        setLinearMsg("linear-list-status", "err", "Failed to load issues: " + (err.message || err));
+      });
+  };
+
+  function initLinearOnBoot() {
+    var savedKey = getStoredLinearKey();
+    if (savedKey) {
+      hydrateLinearWorkspace(savedKey, true).catch(function() {
+        updateLinearHeaderBadge();
+      });
+    } else {
+      updateLinearHeaderBadge();
+    }
+  }
+
+  // Boot immediately in Smart Study mode & pre-load static country borders
+  loadStaticCountryBorders();
+  var onboardBubble = document.getElementById("flag-map-onboard-bubble");
+  if (onboardBubble) onboardBubble.style.display = "block";
+  startFlagTrainerRun("smart_study");
+  initLinearOnBoot();
+</script>
+</body>
+</html>
