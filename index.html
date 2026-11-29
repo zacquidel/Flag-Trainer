@@ -1234,8 +1234,116 @@
     return [[minLng, minLat], [maxLng, maxLat]];
   }
 
+  function alignLngNear(lng, refLng) {
+    while (lng - refLng > 180) lng -= 360;
+    while (lng - refLng < -180) lng += 360;
+    return lng;
+  }
+
+  function getAntimeridianSafeBbox(coords, refLng) {
+    if (!Array.isArray(coords)) return null;
+    var minLat = Infinity, maxLat = -Infinity;
+    var minRaw = Infinity, maxRaw = -Infinity;
+    var minEast = Infinity, maxEast = -Infinity;
+    var minWest = Infinity, maxWest = -Infinity;
+    var count = 0;
+
+    function scan(c) {
+      if (!Array.isArray(c) || c.length === 0) return;
+      if (typeof c[0] === "number" && c.length >= 2) {
+        var lng = Number(c[0]), lat = Number(c[1]);
+        if (lat < minLat) minLat = lat;
+        if (lat > maxLat) maxLat = lat;
+        if (lng < minRaw) minRaw = lng;
+        if (lng > maxRaw) maxRaw = lng;
+        var eLng = lng < 0 ? lng + 360 : lng;
+        if (eLng < minEast) minEast = eLng;
+        if (eLng > maxEast) maxEast = eLng;
+        var wLng = lng > 0 ? lng - 360 : lng;
+        if (wLng < minWest) minWest = wLng;
+        if (wLng > maxWest) maxWest = wLng;
+        count++;
+      } else {
+        for (var i = 0; i < c.length; i++) scan(c[i]);
+      }
+    }
+    scan(coords);
+    if (count === 0) return null;
+
+    var rawSpan = maxRaw - minRaw;
+    var eastSpan = maxEast - minEast;
+    var westSpan = maxWest - minWest;
+    var bestWest = minRaw, bestEast = maxRaw;
+    var anchor = typeof refLng === "number" ? refLng : 0;
+
+    if (eastSpan + 1 < rawSpan || westSpan + 1 < rawSpan) {
+      if (Math.abs(eastSpan - westSpan) < 1) {
+        var eCenter = (minEast + maxEast) / 2;
+        var wCenter = (minWest + maxWest) / 2;
+        if (Math.abs(eCenter - anchor) <= Math.abs(wCenter - anchor)) {
+          bestWest = minEast; bestEast = maxEast;
+        } else {
+          bestWest = minWest; bestEast = maxWest;
+        }
+      } else if (eastSpan < westSpan) {
+        bestWest = minEast; bestEast = maxEast;
+      } else {
+        bestWest = minWest; bestEast = maxWest;
+      }
+    }
+    return [[bestWest, minLat], [bestEast, maxLat]];
+  }
+
+  function getCameraFocusBbox(geojson, item) {
+    if (!geojson || !geojson.coordinates) return null;
+    var refLng = item ? item.lng : 0;
+    var refLat = item ? item.lat : 0;
+    var full = getAntimeridianSafeBbox(geojson.coordinates, refLng);
+    if (!full) return null;
+    if (geojson.type !== "MultiPolygon" || !item) return full;
+
+    var fullSpan = Math.max(full[1][0] - full[0][0], full[1][1] - full[0][1]);
+    if (fullSpan <= 40) return full;
+
+    // Exclude far-flung overseas territories from camera framing while keeping them highlighted
+    var nearPolys = [];
+    var totalArea = 0;
+    var nearArea = 0;
+    for (var p = 0; p < geojson.coordinates.length; p++) {
+      var poly = geojson.coordinates[p];
+      var pb = getAntimeridianSafeBbox(poly, refLng);
+      if (!pb) continue;
+      var area = Math.max(0.0001, (pb[1][0] - pb[0][0]) * (pb[1][1] - pb[0][1]));
+      totalArea += area;
+      var cx = (pb[0][0] + pb[1][0]) / 2;
+      var cy = (pb[0][1] + pb[1][1]) / 2;
+      var dLng = Math.abs(alignLngNear(refLng, cx) - cx);
+      var dLat = Math.abs(cy - refLat);
+      var alignedRef = alignLngNear(refLng, cx);
+      var nearBox = refLat >= pb[0][1] - 15 && refLat <= pb[1][1] + 15 &&
+                    alignedRef >= pb[0][0] - 25 && alignedRef <= pb[1][0] + 25;
+      if (nearBox || (dLng < 25 && dLat < 20)) {
+        nearPolys.push(poly);
+        nearArea += area;
+      }
+    }
+    if (nearPolys.length > 0 && nearArea / totalArea >= 0.65) {
+      return getAntimeridianSafeBbox(nearPolys, refLng);
+    }
+    return full;
+  }
+
+  function getRevealMaxZoom(bbox) {
+    if (!bbox) return 5.2;
+    var maxSpan = Math.max(bbox[1][0] - bbox[0][0], bbox[1][1] - bbox[0][1]);
+    if (maxSpan < 0.08) return 9.2;
+    if (maxSpan < 0.6) return 7.8;
+    if (maxSpan < 3.0) return 6.5;
+    return 5.2;
+  }
+
   function isTinyGeoJsonBbox(geojson) {
-    var bbox = getGeoJsonBbox(geojson);
+    var bbox = geojson && geojson.coordinates ? getAntimeridianSafeBbox(geojson.coordinates, 0) : null;
     if (!bbox) return true;
     var maxSpan = Math.max(bbox[1][0] - bbox[0][0], bbox[1][1] - bbox[0][1]);
     return maxSpan < 1.5;
@@ -1394,18 +1502,25 @@
 
       setTimeout(function() {
         flagStudyMap.resize();
-        var bounds = new maplibregl.LngLatBounds([item.lng, item.lat], [item.lng, item.lat]);
-        if (userCoords) bounds.extend([userCoords.lng, userCoords.lat]);
-        var bbox = getGeoJsonBbox(geojson);
-        // Avoid antimeridian wrap distortion for countries spanning 180 deg (e.g. Russia, Fiji, USA)
-        if (bbox && (bbox[1][0] - bbox[0][0]) < 180) {
-          bounds.extend(bbox[0]);
-          bounds.extend(bbox[1]);
-        }
-        if (userCoords || (bbox && (bbox[1][0] - bbox[0][0]) < 180)) {
-          flagStudyMap.fitBounds(bounds, { padding: 36, maxZoom: userCoords ? 5.5 : 4.8, duration: 450 });
+        var camBbox = getCameraFocusBbox(geojson, item);
+        if (camBbox) {
+          var bounds = new maplibregl.LngLatBounds(camBbox[0], camBbox[1]);
+          var centerLng = (camBbox[0][0] + camBbox[1][0]) / 2;
+          bounds.extend([alignLngNear(item.lng, centerLng), item.lat]);
+          if (userCoords) {
+            bounds.extend([alignLngNear(userCoords.lng, centerLng), userCoords.lat]);
+          }
+          flagStudyMap.fitBounds(bounds, {
+            padding: 30,
+            maxZoom: getRevealMaxZoom(camBbox),
+            duration: 450
+          });
+        } else if (userCoords) {
+          var pinBounds = new maplibregl.LngLatBounds([item.lng, item.lat], [item.lng, item.lat]);
+          pinBounds.extend([alignLngNear(userCoords.lng, item.lng), userCoords.lat]);
+          flagStudyMap.fitBounds(pinBounds, { padding: 36, maxZoom: 5.5, duration: 450 });
         } else {
-          flagStudyMap.flyTo({ center: [item.lng, item.lat], zoom: 3.5, duration: 450 });
+          flagStudyMap.flyTo({ center: [item.lng, item.lat], zoom: 4.5, duration: 450 });
         }
       }, 90);
 
