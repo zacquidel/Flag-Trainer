@@ -399,138 +399,68 @@
     #btn-summary-review-missed, #btn-summary-new-run { width: 100%; }
   }
 
-  /* Linear Task Tracking UI */
-  .linear-trigger-btn {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 5px 11px; transition: background 0.15s ease, border-color 0.15s ease;
+  /* Clear History Button & Confirmation Modal */
+  .clear-history-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 10px; color: #cbd5e1;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
-  .linear-dot {
-    width: 7px; height: 7px; border-radius: 50%;
-    background: #64748b; display: inline-block; flex-shrink: 0;
+  .clear-history-btn:hover {
+    background: rgba(220, 38, 38, 0.18); border-color: #f87171; color: #fecaca;
   }
-  .linear-dot.connected { background: #4ade80; box-shadow: 0 0 6px rgba(74, 222, 128, 0.7); }
 
-  #linear-modal-overlay {
+  #clear-history-modal-overlay {
     position: fixed; inset: 0; z-index: 200;
     background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(4px);
     display: none; align-items: center; justify-content: center; padding: 16px;
   }
-  #linear-modal-overlay.open { display: flex; }
-  .linear-modal {
+  #clear-history-modal-overlay.open { display: flex; }
+  .clear-history-modal {
     background: #0f172a; border: 1px solid #334155; border-radius: 16px;
-    width: 580px; max-width: 100%; max-height: calc(100vh - 32px);
+    width: 440px; max-width: 100%;
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
     display: flex; flex-direction: column; overflow: hidden; text-align: left;
     color: #f8fafc;
   }
-  .linear-modal-header {
+  .clear-history-modal-header {
     display: flex; justify-content: space-between; align-items: center; gap: 10px;
     padding: 14px 18px; border-bottom: 1px solid #1e293b; background: #0b1222;
   }
-  .linear-modal-title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .linear-modal-title-wrap h2 { margin: 0; font-size: 15px; font-weight: 700; color: #f8fafc; }
-  .linear-ws-pill {
-    font-size: 11px; font-weight: 600; color: #38bdf8;
-    background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3);
-    padding: 2px 8px; border-radius: 999px; display: none;
-  }
-  .linear-header-actions { display: flex; align-items: center; gap: 6px; }
-  .linear-icon-btn {
+  .clear-history-modal-header h2 { margin: 0; font-size: 15px; font-weight: 700; color: #f8fafc; }
+  .clear-history-close-btn {
     background: #1e293b; color: #cbd5e1; border: 1px solid #334155;
     border-radius: 6px; padding: 4px 9px; font-size: 12px; font-weight: 600; cursor: pointer;
   }
-  .linear-icon-btn:hover { background: #334155; color: #f8fafc; border-color: #475569; }
-
-  .linear-modal-body {
-    padding: 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+  .clear-history-close-btn:hover { background: #334155; color: #f8fafc; border-color: #475569; }
+  .clear-history-modal-body {
+    padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;
   }
-  .linear-settings-box {
+  .clear-history-desc {
+    margin: 0; font-size: 13px; color: #cbd5e1; line-height: 1.5;
+  }
+  .clear-history-summary {
+    list-style: none; margin: 0; padding: 10px 12px;
     background: #1e293b; border: 1px solid #334155; border-radius: 10px;
-    padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+    display: flex; flex-direction: column; gap: 6px;
+    font-size: 12.5px; color: #e2e8f0;
   }
-  .linear-settings-box.hidden { display: none; }
-  .linear-hint-text { font-size: 11.5px; color: #94a3b8; line-height: 1.45; margin: 0; }
-  .linear-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .linear-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .linear-field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
-  .linear-field label { font-size: 11.5px; font-weight: 600; color: #cbd5e1; }
-  .linear-input, .linear-textarea, .linear-select {
-    width: 100%; background: #0f172a; color: #f8fafc;
-    border: 1px solid #475569; border-radius: 7px;
-    padding: 8px 10px; font-size: 13px; font-family: inherit;
+  .clear-history-note {
+    margin: 0; font-size: 11.5px; color: #94a3b8; line-height: 1.45;
   }
-  .linear-input:focus, .linear-textarea:focus, .linear-select:focus {
-    outline: none; border-color: #38bdf8;
+  .clear-history-actions {
+    display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px;
   }
-  .linear-textarea { min-height: 82px; resize: vertical; line-height: 1.45; }
-
-  .linear-tabs {
-    display: flex; gap: 6px; border-bottom: 1px solid #1e293b; padding-bottom: 10px;
+  .clear-history-cancel-btn {
+    background: #1e293b; color: #e2e8f0; border: 1px solid #475569;
+    border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
   }
-  .linear-tab-btn {
-    background: transparent; color: #94a3b8; border: 1px solid transparent;
-    padding: 6px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 700; cursor: pointer;
-  }
-  .linear-tab-btn:hover { color: #f8fafc; background: #1e293b; }
-  .linear-tab-btn.active {
-    background: #1e293b; color: #38bdf8; border-color: #334155;
-  }
-
-  .linear-ctx-box {
-    display: flex; align-items: flex-start; gap: 8px;
-    background: rgba(30, 41, 59, 0.6); border: 1px solid #334155;
-    border-radius: 8px; padding: 8px 10px; font-size: 12px; color: #cbd5e1;
-  }
-  .linear-ctx-box input { margin-top: 2px; cursor: pointer; }
-  .linear-ctx-preview { font-size: 11px; color: #94a3b8; margin-top: 2px; }
-
-  .linear-primary-btn {
-    background: #0284c7; color: #ffffff; border: none; border-radius: 8px;
-    padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
+  .clear-history-cancel-btn:hover { background: #334155; border-color: #64748b; }
+  .clear-history-confirm-btn {
+    background: #dc2626; color: #ffffff; border: 1px solid #ef4444;
+    border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
     transition: background 0.15s ease;
   }
-  .linear-primary-btn:hover:not(:disabled) { background: #0369a1; }
-  .linear-primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .linear-danger-btn {
-    background: transparent; color: #f87171; border: 1px solid rgba(248, 113, 113, 0.4);
-    border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
-  }
-  .linear-danger-btn:hover { background: rgba(220, 38, 38, 0.15); }
-
-  .linear-status-msg {
-    font-size: 12px; padding: 8px 11px; border-radius: 8px; display: none; line-height: 1.45;
-  }
-  .linear-status-msg.ok {
-    display: block; background: rgba(22, 163, 74, 0.15);
-    border: 1px solid rgba(74, 222, 128, 0.4); color: #86efac;
-  }
-  .linear-status-msg.err {
-    display: block; background: rgba(220, 38, 38, 0.15);
-    border: 1px solid rgba(248, 113, 113, 0.4); color: #fca5a5;
-  }
-  .linear-status-msg a { color: #38bdf8; font-weight: 700; text-decoration: underline; }
-
-  .linear-issue-list { display: flex; flex-direction: column; gap: 8px; }
-  .linear-issue-row {
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    background: #1e293b; border: 1px solid #334155; border-radius: 8px;
-    padding: 9px 11px; font-size: 12.5px;
-  }
-  .linear-issue-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
-  .linear-issue-top { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-  .linear-issue-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #94a3b8; font-weight: 700; }
-  .linear-issue-link { color: #f8fafc; font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .linear-issue-link:hover { color: #38bdf8; text-decoration: underline; }
-  .linear-state-select {
-    background: #0f172a; color: #e2e8f0; border: 1px solid #475569;
-    border-radius: 6px; padding: 4px 7px; font-size: 11.5px; font-weight: 600; cursor: pointer;
-    flex-shrink: 0;
-  }
-
-  @media (max-width: 560px) {
-    .linear-grid-2 { grid-template-columns: 1fr; }
-    .linear-issue-row { flex-direction: column; align-items: stretch; }
-  }
+  .clear-history-confirm-btn:hover { background: #b91c1c; }
 </style>
 </head>
 <body>
@@ -547,9 +477,8 @@
         <span id="flag-streak-badge" class="stat-badge" title="Current consecutive correct answers">🔥 Streak: 0</span>
         <span id="flag-best-streak-badge" class="stat-badge" title="All-time best consecutive correct streak (saved in browser)">🏆 Best: 0</span>
         <span id="flag-accuracy-badge" class="stat-badge" title="Study accuracy across graded answers (saved in browser)">🎯 Accuracy: —</span>
-        <button id="btn-linear-open" class="mini-btn linear-trigger-btn" type="button" onclick="openLinearModal()" title="Report bugs, create tasks, or view Flag Trainer issues in Linear">
-          <span id="linear-conn-dot" class="linear-dot"></span>
-          <span>Linear Tasks</span>
+        <button id="btn-clear-history" class="mini-btn clear-history-btn" type="button" onclick="openClearHistoryModal()" title="Reset streaks, accuracy stats, and saved missed flags">
+          <span>🗑️ Clear History</span>
         </button>
       </div>
     </div>
@@ -675,103 +604,19 @@
   </div>
 </div>
 
-<div id="linear-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="linear-modal-title" onclick="if (event.target === this) closeLinearModal()">
-  <div class="linear-modal">
-    <div class="linear-modal-header">
-      <div class="linear-modal-title-wrap">
-        <h2 id="linear-modal-title">Linear Task Tracker</h2>
-        <span id="linear-ws-pill" class="linear-ws-pill"></span>
-      </div>
-      <div class="linear-header-actions">
-        <button id="btn-linear-settings-toggle" class="linear-icon-btn" type="button" onclick="toggleLinearSettings()" title="Linear API Key & Workspace Settings">⚙ Settings</button>
-        <button class="linear-icon-btn" type="button" onclick="closeLinearModal()" aria-label="Close Linear modal">✕</button>
-      </div>
+<div id="clear-history-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="clear-history-modal-title" onclick="if (event.target === this) closeClearHistoryModal()">
+  <div class="clear-history-modal">
+    <div class="clear-history-modal-header">
+      <h2 id="clear-history-modal-title">🗑️ Clear Study History?</h2>
+      <button class="clear-history-close-btn" type="button" onclick="closeClearHistoryModal()" aria-label="Close Clear History dialog">✕</button>
     </div>
-
-    <div class="linear-modal-body">
-      <div id="linear-settings-box" class="linear-settings-box">
-        <p class="linear-hint-text">
-          Connect with a Linear Personal API Key (<b>Settings → Security &amp; access → Personal API keys</b>).
-          Your key is stored <b>only in this browser's localStorage</b> and sent directly to <code>api.linear.app</code>—never hardcoded in this file.
-        </p>
-        <div class="linear-row">
-          <input id="linear-api-key-input" class="linear-input" type="password" placeholder="lin_api_..." autocomplete="off" style="flex:1; min-width:180px;" />
-          <button id="btn-linear-connect" class="linear-primary-btn" type="button" onclick="connectLinearFromInput()">Connect</button>
-          <button id="btn-linear-disconnect" class="linear-danger-btn" type="button" onclick="disconnectLinear()" style="display:none;">Disconnect</button>
-        </div>
-        <div id="linear-target-selectors" class="linear-grid-2" style="display:none;">
-          <div class="linear-field">
-            <label for="linear-team-select">Team</label>
-            <select id="linear-team-select" class="linear-select" onchange="onLinearTargetChange()"></select>
-          </div>
-          <div class="linear-field">
-            <label for="linear-project-select">Project</label>
-            <select id="linear-project-select" class="linear-select" onchange="onLinearTargetChange()"></select>
-          </div>
-        </div>
-        <div id="linear-settings-status" class="linear-status-msg"></div>
-      </div>
-
-      <div id="linear-workspace-ui" style="display:none; flex-direction:column; gap:12px;">
-        <div class="linear-tabs">
-          <button id="linear-tab-create" class="linear-tab-btn active" type="button" onclick="switchLinearTab('create')">+ New Issue</button>
-          <button id="linear-tab-list" class="linear-tab-btn" type="button" onclick="switchLinearTab('list')">Project Issues</button>
-        </div>
-
-        <form id="linear-create-panel" onsubmit="submitLinearIssueForm(event)" style="display:flex; flex-direction:column; gap:11px;">
-          <div class="linear-field">
-            <label for="linear-issue-title">Title</label>
-            <input id="linear-issue-title" class="linear-input" type="text" placeholder="e.g., Fix flag border highlight for Indonesia" required />
-          </div>
-          <div class="linear-field">
-            <label for="linear-issue-desc">Description (Markdown)</label>
-            <textarea id="linear-issue-desc" class="linear-textarea" placeholder="Steps to reproduce, expected behavior, or task notes..."></textarea>
-          </div>
-          <div class="linear-grid-2">
-            <div class="linear-field">
-              <label for="linear-issue-label">Label</label>
-              <select id="linear-issue-label" class="linear-select">
-                <option value="">None</option>
-              </select>
-            </div>
-            <div class="linear-field">
-              <label for="linear-issue-priority">Priority</label>
-              <select id="linear-issue-priority" class="linear-select">
-                <option value="0">No Priority</option>
-                <option value="1">Urgent</option>
-                <option value="2">High</option>
-                <option value="3" selected>Medium</option>
-                <option value="4">Low</option>
-              </select>
-            </div>
-          </div>
-
-          <label class="linear-ctx-box">
-            <input id="linear-attach-context" type="checkbox" checked />
-            <div>
-              <div><b>Attach current Flag Trainer context</b></div>
-              <div id="linear-ctx-preview" class="linear-ctx-preview"></div>
-            </div>
-          </label>
-
-          <div id="linear-create-status" class="linear-status-msg"></div>
-
-          <div class="linear-row" style="justify-content:flex-end;">
-            <button id="btn-linear-submit" class="linear-primary-btn" type="submit">Create Linear Issue</button>
-          </div>
-        </form>
-
-        <div id="linear-list-panel" style="display:none; flex-direction:column; gap:10px;">
-          <div class="linear-row" style="justify-content:space-between;">
-            <select id="linear-list-filter" class="linear-select" style="width:auto;" onchange="refreshLinearIssues()">
-              <option value="open" selected>Open Issues</option>
-              <option value="all">All Issues</option>
-            </select>
-            <button class="linear-icon-btn" type="button" onclick="refreshLinearIssues()">↻ Refresh</button>
-          </div>
-          <div id="linear-list-status" class="linear-status-msg"></div>
-          <div id="linear-issue-list" class="linear-issue-list"></div>
-        </div>
+    <div class="clear-history-modal-body">
+      <p class="clear-history-desc">This will permanently reset your saved study progress in this browser and start a fresh deck:</p>
+      <ul id="clear-history-summary" class="clear-history-summary"></ul>
+      <p class="clear-history-note">Your UI preferences (study mode, map-on-reveal toggle, and map style) will be kept.</p>
+      <div class="clear-history-actions">
+        <button id="btn-clear-history-cancel" class="clear-history-cancel-btn" type="button" onclick="closeClearHistoryModal()">Cancel</button>
+        <button id="btn-clear-history-confirm" class="clear-history-confirm-btn" type="button" onclick="confirmClearHistory()">Clear History</button>
       </div>
     </div>
   </div>
@@ -2766,11 +2611,11 @@
   };
 
   window.addEventListener("keydown", function(e) {
-    var openDialog = document.querySelector("#linear-modal-overlay.open, [role='dialog'].open");
+    var openDialog = document.querySelector("#clear-history-modal-overlay.open, [role='dialog'].open");
     if (openDialog) {
       if (e.key === "Escape") {
         e.preventDefault();
-        closeLinearModal();
+        closeClearHistoryModal();
       }
       return;
     }
@@ -2808,556 +2653,99 @@
   });
 
   // =========================================================================
-  // Linear In-App Task & Bug Tracking Integration
+  // Clear Study History Confirmation & Reset
   // =========================================================================
-  var LINEAR_API_URL = "https://api.linear.app/graphql";
-  var LINEAR_KEY_STORAGE = "flag_trainer_linear_api_key_v1";
-  var LINEAR_PREFS_STORAGE = "flag_trainer_linear_prefs_v1";
-
-  var linearState = {
-    connected: false,
-    apiKey: "",
-    viewer: null,
-    organization: null,
-    teams: [],
-    projects: [],
-    labels: [],
-    selectedTeamId: "",
-    selectedProjectId: "",
-    activeTab: "create"
-  };
-
-  function getStoredLinearKey() {
-    try { return (localStorage.getItem(LINEAR_KEY_STORAGE) || "").trim(); } catch (e) { return ""; }
+  function hasClearableHistory() {
+    return (
+      flagStreak > 0 ||
+      flagBestStreak > 0 ||
+      flagTotalAnswered > 0 ||
+      flagSessionAnswered > 0 ||
+      runAnsweredCount > 0 ||
+      getMissedFlagsCount() > 0
+    );
   }
 
-  function saveStoredLinearKey(key) {
-    try {
-      if (key) localStorage.setItem(LINEAR_KEY_STORAGE, key);
-      else localStorage.removeItem(LINEAR_KEY_STORAGE);
-    } catch (e) {}
-  }
+  function renderClearHistorySummary() {
+    var listEl = document.getElementById("clear-history-summary");
+    if (!listEl) return;
+    listEl.textContent = "";
 
-  function getStoredLinearPrefs() {
-    try {
-      var raw = localStorage.getItem(LINEAR_PREFS_STORAGE);
-      return raw ? JSON.parse(raw) : {};
-    } catch (e) { return {}; }
-  }
-
-  function saveStoredLinearPrefs() {
-    try {
-      localStorage.setItem(LINEAR_PREFS_STORAGE, JSON.stringify({
-        teamId: linearState.selectedTeamId,
-        projectId: linearState.selectedProjectId
-      }));
-    } catch (e) {}
-  }
-
-  function linearGraphQL(query, variables, explicitKey) {
-    var token = explicitKey || linearState.apiKey || getStoredLinearKey();
-    if (!token) return Promise.reject(new Error("No Linear API key configured."));
-    return fetch(LINEAR_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": token
-      },
-      body: JSON.stringify({ query: query, variables: variables || undefined })
-    })
-      .then(function(resp) {
-        return resp.json().catch(function() { return {}; }).then(function(data) {
-          if (!resp.ok) {
-            var errMsg = (data && data.errors && data.errors[0] && data.errors[0].message)
-              ? data.errors[0].message
-              : ("HTTP " + resp.status);
-            throw new Error(errMsg);
-          }
-          if (data && data.errors && data.errors.length) {
-            throw new Error(data.errors[0].message || "Linear GraphQL error");
-          }
-          return data.data;
-        });
-      });
-  }
-
-  function setLinearMsg(elId, type, text, linkHref, linkLabel) {
-    var el = document.getElementById(elId);
-    if (!el) return;
-    el.textContent = "";
-    el.className = "linear-status-msg" + (type ? (" " + type) : "");
-    if (!type) return;
-    el.appendChild(document.createTextNode(text));
-    if (linkHref && /^https:\/\//i.test(linkHref)) {
-      el.appendChild(document.createTextNode(" "));
-      var a = document.createElement("a");
-      a.href = linkHref;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      a.textContent = linkLabel || linkHref;
-      el.appendChild(a);
-    }
-  }
-
-  function getSelectedLinearTeam() {
-    for (var i = 0; i < linearState.teams.length; i++) {
-      if (linearState.teams[i].id === linearState.selectedTeamId) return linearState.teams[i];
-    }
-    return linearState.teams[0] || null;
-  }
-
-  function updateLinearHeaderBadge() {
-    var dot = document.getElementById("linear-conn-dot");
-    var pill = document.getElementById("linear-ws-pill");
-    var wsUi = document.getElementById("linear-workspace-ui");
-    var targetBox = document.getElementById("linear-target-selectors");
-    var discBtn = document.getElementById("btn-linear-disconnect");
-
-    if (dot) dot.className = "linear-dot" + (linearState.connected ? " connected" : "");
-    if (linearState.connected && linearState.organization) {
-      var team = getSelectedLinearTeam();
-      if (pill) {
-        pill.style.display = "inline-block";
-        pill.textContent = linearState.organization.urlKey + (team ? (" · " + team.key) : "");
-      }
-      if (wsUi) wsUi.style.display = "flex";
-      if (targetBox) targetBox.style.display = "grid";
-      if (discBtn) discBtn.style.display = "inline-block";
-    } else {
-      if (pill) pill.style.display = "none";
-      if (wsUi) wsUi.style.display = "none";
-      if (targetBox) targetBox.style.display = "none";
-      if (discBtn) discBtn.style.display = "none";
-    }
-  }
-
-  function populateLinearSelectors() {
-    var teamSel = document.getElementById("linear-team-select");
-    var projSel = document.getElementById("linear-project-select");
-    var labelSel = document.getElementById("linear-issue-label");
-    var prefs = getStoredLinearPrefs();
-
-    if (teamSel) {
-      teamSel.textContent = "";
-      var chosenTeamId = "";
-      for (var i = 0; i < linearState.teams.length; i++) {
-        var t = linearState.teams[i];
-        var opt = document.createElement("option");
-        opt.value = t.id;
-        opt.textContent = t.name + " (" + t.key + ")";
-        teamSel.appendChild(opt);
-        if (prefs.teamId && t.id === prefs.teamId) chosenTeamId = t.id;
-      }
-      if (!chosenTeamId) {
-        for (var j = 0; j < linearState.teams.length; j++) {
-          if (linearState.teams[j].key === "VEX") { chosenTeamId = linearState.teams[j].id; break; }
-        }
-      }
-      if (!chosenTeamId && linearState.teams.length) chosenTeamId = linearState.teams[0].id;
-      linearState.selectedTeamId = chosenTeamId;
-      teamSel.value = chosenTeamId;
+    var missedCount = getMissedFlagsCount();
+    var allPct = flagTotalAnswered > 0 ? Math.round((flagTotalCorrect / flagTotalAnswered) * 100) : null;
+    var accLine = allPct !== null
+      ? (flagTotalCorrect + "/" + flagTotalAnswered + " (" + allPct + "% all-time)")
+      : "No graded answers yet";
+    if (flagSessionAnswered > 0 && flagTotalAnswered > flagSessionAnswered) {
+      var sessPct = Math.round((flagSessionCorrect / flagSessionAnswered) * 100);
+      accLine += " · " + flagSessionCorrect + "/" + flagSessionAnswered + " (" + sessPct + "% this session)";
     }
 
-    if (projSel) {
-      projSel.textContent = "";
-      var noneOpt = document.createElement("option");
-      noneOpt.value = "";
-      noneOpt.textContent = "(Team level — no project)";
-      projSel.appendChild(noneOpt);
-
-      var chosenProjId = "";
-      for (var p = 0; p < linearState.projects.length; p++) {
-        var pr = linearState.projects[p];
-        var pOpt = document.createElement("option");
-        pOpt.value = pr.id;
-        pOpt.textContent = pr.name;
-        projSel.appendChild(pOpt);
-        if (prefs.projectId && pr.id === prefs.projectId) chosenProjId = pr.id;
-      }
-      if (!chosenProjId) {
-        for (var q = 0; q < linearState.projects.length; q++) {
-          if (String(linearState.projects[q].name || "").toLowerCase() === "flag trainer") {
-            chosenProjId = linearState.projects[q].id;
-            break;
-          }
-        }
-      }
-      linearState.selectedProjectId = chosenProjId;
-      projSel.value = chosenProjId;
-    }
-
-    if (labelSel) {
-      labelSel.textContent = "";
-      var emptyLabel = document.createElement("option");
-      emptyLabel.value = "";
-      emptyLabel.textContent = "None";
-      labelSel.appendChild(emptyLabel);
-      for (var l = 0; l < linearState.labels.length; l++) {
-        var lb = linearState.labels[l];
-        var lOpt = document.createElement("option");
-        lOpt.value = lb.id;
-        lOpt.textContent = lb.name;
-        labelSel.appendChild(lOpt);
-      }
-    }
-
-    saveStoredLinearPrefs();
-    updateLinearHeaderBadge();
-  }
-
-  function hydrateLinearWorkspace(apiKey, silent) {
-    var query = [
-      "{",
-      "  viewer { id name email }",
-      "  organization { id name urlKey }",
-      "  teams { nodes { id key name states { nodes { id name type position } } } }",
-      "  projects(first: 50) { nodes { id name state } }",
-      "  issueLabels(first: 50) { nodes { id name color } }",
-      "}"
-    ].join("\n");
-
-    return linearGraphQL(query, null, apiKey).then(function(data) {
-      linearState.connected = true;
-      linearState.apiKey = apiKey;
-      linearState.viewer = data.viewer;
-      linearState.organization = data.organization;
-      linearState.teams = (data.teams && data.teams.nodes) ? data.teams.nodes : [];
-      linearState.projects = (data.projects && data.projects.nodes) ? data.projects.nodes : [];
-      linearState.labels = (data.issueLabels && data.issueLabels.nodes) ? data.issueLabels.nodes : [];
-      saveStoredLinearKey(apiKey);
-      populateLinearSelectors();
-      if (!silent) {
-        setLinearMsg("linear-settings-status", "ok", "Connected as " + data.viewer.name + " (" + data.organization.name + ").");
-        var box = document.getElementById("linear-settings-box");
-        if (box) box.classList.add("hidden");
-      }
-      return data;
-    });
-  }
-
-  function buildStudyContextSummary(forPreview) {
-    var modeSel = document.getElementById("flag-mode-select");
-    var contSel = document.getElementById("flag-continent-select");
-    var modeLabel = modeSel && modeSel.selectedIndex >= 0 ? modeSel.options[modeSel.selectedIndex].text : flagTrainerMode;
-    var deckLabel = contSel && contSel.selectedIndex >= 0 ? contSel.options[contSel.selectedIndex].text : flagContinent;
-    var mapStyleName = (MAP_STYLES[currentMapStyleIdx] && MAP_STYLES[currentMapStyleIdx].name) || "Liberty";
-
-    var accSummary = flagTotalAnswered > 0
-      ? (Math.round((flagTotalCorrect / flagTotalAnswered) * 100) + "% (" + flagTotalCorrect + "/" + flagTotalAnswered + ")")
-      : "—";
-
-    if (forPreview) {
-      var cardText = currentFlagItem
-        ? (flagState === "revealed" ? (currentFlagItem.name + " (" + currentFlagItem.iso2 + ")") : "Active card (hidden until revealed)")
-        : "None";
-      return "Deck: " + flagContinent + " · Mode: " + flagTrainerMode + " · Card: " + cardText + " · Streak: " + flagStreak + " (Best: " + flagBestStreak + ") · Acc: " + accSummary;
-    }
-
-    var lines = [
-      "",
-      "---",
-      "**Flag Trainer Session Context**",
-      "- **Deck:** " + deckLabel,
-      "- **Mode:** " + modeLabel,
-      "- **Card Progress:** " + flagCursor + " / " + flagDeck.length + " (" + flagState + ")",
-      "- **Active Flag:** " + (currentFlagItem ? (currentFlagItem.name + " (`" + currentFlagItem.iso2 + "`, " + currentFlagItem.region + ")") : "None"),
-      "- **Hint Level:** " + currentHintLevel + " / 4",
-      "- **Map on Reveal:** " + (flagShowMapOnReveal ? "ON" : "OFF") + " (Style: " + mapStyleName + ")",
-      "- **Streak:** " + flagStreak + " (Best: " + flagBestStreak + ") | **Accuracy:** " + accSummary + " | **Viewport:** " + window.innerWidth + "x" + window.innerHeight
+    var rows = [
+      "🔥 Streaks: Current " + flagStreak + " · All-time best " + flagBestStreak,
+      "🎯 Accuracy: " + accLine,
+      "🔴 Saved missed / weakest flags: " + missedCount
     ];
-    return lines.join("\n");
+
+    for (var i = 0; i < rows.length; i++) {
+      var li = document.createElement("li");
+      li.textContent = rows[i];
+      listEl.appendChild(li);
+    }
   }
 
-  function updateLinearContextPreview() {
-    var el = document.getElementById("linear-ctx-preview");
-    if (el) el.textContent = buildStudyContextSummary(true);
-  }
-
-  window.openLinearModal = function() {
-    var overlay = document.getElementById("linear-modal-overlay");
+  window.openClearHistoryModal = function() {
+    if (!hasClearableHistory()) {
+      showFlagToast("ℹ️ Study history is already empty.", "info");
+      return;
+    }
+    var overlay = document.getElementById("clear-history-modal-overlay");
     if (!overlay) return;
+    renderClearHistorySummary();
     overlay.classList.add("open");
-    updateLinearContextPreview();
-    setLinearMsg("linear-create-status", "", "");
-
-    var settingsBox = document.getElementById("linear-settings-box");
-    var keyInput = document.getElementById("linear-api-key-input");
-    if (linearState.connected) {
-      if (settingsBox) settingsBox.classList.add("hidden");
-      if (linearState.activeTab === "list") refreshLinearIssues();
-      var titleEl = document.getElementById("linear-issue-title");
-      if (titleEl && linearState.activeTab === "create") titleEl.focus();
-    } else {
-      if (settingsBox) settingsBox.classList.remove("hidden");
-      var saved = getStoredLinearKey();
-      if (keyInput && !keyInput.value && saved) keyInput.value = saved;
-      if (keyInput) keyInput.focus();
-    }
+    var cancelBtn = document.getElementById("btn-clear-history-cancel");
+    if (cancelBtn) cancelBtn.focus();
   };
 
-  window.closeLinearModal = function() {
-    var overlay = document.getElementById("linear-modal-overlay");
+  window.closeClearHistoryModal = function() {
+    var overlay = document.getElementById("clear-history-modal-overlay");
     if (overlay) overlay.classList.remove("open");
+    var triggerBtn = document.getElementById("btn-clear-history");
+    if (triggerBtn) triggerBtn.focus();
   };
 
-  window.toggleLinearSettings = function() {
-    var box = document.getElementById("linear-settings-box");
-    if (!box) return;
-    box.classList.toggle("hidden");
-  };
+  window.confirmClearHistory = function() {
+    try {
+      localStorage.removeItem("flag_trainer_missed_v1");
+      localStorage.removeItem(STATS_STORAGE_KEY);
+      localStorage.removeItem("flag_trainer_linear_api_key_v1");
+      localStorage.removeItem("flag_trainer_linear_prefs_v1");
+    } catch (e) {}
+    try {
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch (e) {}
 
-  window.connectLinearFromInput = function() {
-    var input = document.getElementById("linear-api-key-input");
-    var btn = document.getElementById("btn-linear-connect");
-    var key = input ? input.value.trim() : "";
-    if (!key) {
-      setLinearMsg("linear-settings-status", "err", "Paste your Linear Personal API Key first.");
-      return;
-    }
-    if (btn) { btn.disabled = true; btn.textContent = "Connecting..."; }
-    setLinearMsg("linear-settings-status", "", "");
-    hydrateLinearWorkspace(key, false)
-      .then(function() {
-        if (input) input.value = "";
-        if (linearState.activeTab === "list") refreshLinearIssues();
-      })
-      .catch(function(err) {
-        setLinearMsg("linear-settings-status", "err", "Connection failed: " + (err.message || err));
-      })
-      .finally(function() {
-        if (btn) { btn.disabled = false; btn.textContent = "Connect"; }
-      });
-  };
+    flagStreak = 0;
+    flagBestStreak = 0;
+    flagTotalCorrect = 0;
+    flagTotalAnswered = 0;
+    flagSessionCorrect = 0;
+    flagSessionAnswered = 0;
 
-  window.disconnectLinear = function() {
-    saveStoredLinearKey("");
-    linearState.connected = false;
-    linearState.apiKey = "";
-    linearState.viewer = null;
-    linearState.organization = null;
-    linearState.teams = [];
-    linearState.projects = [];
-    linearState.labels = [];
-    updateLinearHeaderBadge();
-    var box = document.getElementById("linear-settings-box");
-    if (box) box.classList.remove("hidden");
-    setLinearMsg("linear-settings-status", "ok", "Disconnected. API key removed from this browser.");
-  };
+    updateWeakestDropdownCount();
+    updateStudyStatsBadges();
 
-  window.onLinearTargetChange = function() {
-    var teamSel = document.getElementById("linear-team-select");
-    var projSel = document.getElementById("linear-project-select");
-    if (teamSel) linearState.selectedTeamId = teamSel.value;
-    if (projSel) linearState.selectedProjectId = projSel.value;
-    saveStoredLinearPrefs();
-    updateLinearHeaderBadge();
-    if (linearState.activeTab === "list") refreshLinearIssues();
-  };
-
-  window.switchLinearTab = function(tabName) {
-    linearState.activeTab = tabName;
-    var cTab = document.getElementById("linear-tab-create");
-    var lTab = document.getElementById("linear-tab-list");
-    var cPanel = document.getElementById("linear-create-panel");
-    var lPanel = document.getElementById("linear-list-panel");
-    if (cTab) cTab.className = "linear-tab-btn" + (tabName === "create" ? " active" : "");
-    if (lTab) lTab.className = "linear-tab-btn" + (tabName === "list" ? " active" : "");
-    if (cPanel) cPanel.style.display = tabName === "create" ? "flex" : "none";
-    if (lPanel) lPanel.style.display = tabName === "list" ? "flex" : "none";
-    if (tabName === "list") refreshLinearIssues();
-  };
-
-  window.submitLinearIssueForm = function(e) {
-    if (e) e.preventDefault();
-    if (!linearState.connected || !linearState.selectedTeamId) {
-      setLinearMsg("linear-create-status", "err", "Connect your Linear API key in Settings first.");
-      return;
-    }
-    var titleEl = document.getElementById("linear-issue-title");
-    var descEl = document.getElementById("linear-issue-desc");
-    var labelEl = document.getElementById("linear-issue-label");
-    var prioEl = document.getElementById("linear-issue-priority");
-    var ctxEl = document.getElementById("linear-attach-context");
-    var submitBtn = document.getElementById("btn-linear-submit");
-
-    var title = titleEl ? titleEl.value.trim() : "";
-    if (!title) return;
-
-    var desc = descEl ? descEl.value.trim() : "";
-    if (ctxEl && ctxEl.checked) {
-      desc = (desc ? (desc + "\n") : "") + buildStudyContextSummary(false);
+    if (flagContinent === "Weakest") {
+      flagContinent = "All";
+      var contSel = document.getElementById("flag-continent-select");
+      if (contSel) contSel.value = "All";
+      saveStudyPrefs();
     }
 
-    var inputObj = {
-      teamId: linearState.selectedTeamId,
-      title: title,
-      priority: prioEl ? Number(prioEl.value) : 0
-    };
-    if (desc) inputObj.description = desc;
-    if (linearState.selectedProjectId) inputObj.projectId = linearState.selectedProjectId;
-    if (labelEl && labelEl.value) inputObj.labelIds = [labelEl.value];
-
-    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Creating..."; }
-    setLinearMsg("linear-create-status", "", "");
-
-    var mutation = [
-      "mutation($input: IssueCreateInput!) {",
-      "  issueCreate(input: $input) {",
-      "    success",
-      "    issue { id identifier title url state { name } }",
-      "  }",
-      "}"
-    ].join("\n");
-
-    linearGraphQL(mutation, { input: inputObj })
-      .then(function(data) {
-        var iss = data && data.issueCreate && data.issueCreate.issue;
-        if (!iss) throw new Error("Issue creation returned empty response.");
-        setLinearMsg("linear-create-status", "ok", "Created " + iss.identifier + ": " + iss.title + ".", iss.url, "Open in Linear ↗");
-        if (titleEl) titleEl.value = "";
-        if (descEl) descEl.value = "";
-      })
-      .catch(function(err) {
-        setLinearMsg("linear-create-status", "err", "Failed to create issue: " + (err.message || err));
-      })
-      .finally(function() {
-        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Create Linear Issue"; }
-      });
+    closeClearHistoryModal();
+    startFlagTrainerRun(flagTrainerMode);
+    showFlagToast("🗑️ Study history cleared.", "success");
   };
-
-  function updateLinearIssueState(issueId, newStateId, selectEl) {
-    if (selectEl) selectEl.disabled = true;
-    var mutation = [
-      "mutation($id: String!, $input: IssueUpdateInput!) {",
-      "  issueUpdate(id: $id, input: $input) {",
-      "    success",
-      "    issue { id state { id name } }",
-      "  }",
-      "}"
-    ].join("\n");
-    linearGraphQL(mutation, { id: issueId, input: { stateId: newStateId } })
-      .then(function() {
-        setLinearMsg("linear-list-status", "", "");
-      })
-      .catch(function(err) {
-        setLinearMsg("linear-list-status", "err", "Could not update status: " + (err.message || err));
-        refreshLinearIssues();
-      })
-      .finally(function() {
-        if (selectEl) selectEl.disabled = false;
-      });
-  }
-
-  window.refreshLinearIssues = function() {
-    if (!linearState.connected) return;
-    var listEl = document.getElementById("linear-issue-list");
-    var filterEl = document.getElementById("linear-list-filter");
-    var filterMode = filterEl ? filterEl.value : "open";
-    if (listEl) {
-      listEl.textContent = "";
-      var loading = document.createElement("div");
-      loading.className = "linear-hint-text";
-      loading.textContent = "Loading issues from Linear...";
-      listEl.appendChild(loading);
-    }
-
-    var filterObj = {};
-    if (linearState.selectedTeamId) filterObj.team = { id: { eq: linearState.selectedTeamId } };
-    if (linearState.selectedProjectId) filterObj.project = { id: { eq: linearState.selectedProjectId } };
-    if (filterMode === "open") {
-      filterObj.state = { type: { nin: ["completed", "canceled"] } };
-    }
-
-    var query = [
-      "query($filter: IssueFilter) {",
-      "  issues(first: 30, filter: $filter) {",
-      "    nodes { id identifier title url priority state { id name type } }",
-      "  }",
-      "}"
-    ].join("\n");
-
-    linearGraphQL(query, { filter: filterObj })
-      .then(function(data) {
-        var issues = (data && data.issues && data.issues.nodes) ? data.issues.nodes : [];
-        if (!listEl) return;
-        listEl.textContent = "";
-        setLinearMsg("linear-list-status", "", "");
-        if (!issues.length) {
-          var empty = document.createElement("div");
-          empty.className = "linear-hint-text";
-          empty.textContent = "No matching issues found in this view.";
-          listEl.appendChild(empty);
-          return;
-        }
-        var team = getSelectedLinearTeam();
-        var teamStates = (team && team.states && team.states.nodes)
-          ? team.states.nodes.slice().sort(function(a, b) { return a.position - b.position; })
-          : [];
-
-        for (var i = 0; i < issues.length; i++) {
-          (function(iss) {
-            var row = document.createElement("div");
-            row.className = "linear-issue-row";
-
-            var main = document.createElement("div");
-            main.className = "linear-issue-main";
-            var top = document.createElement("div");
-            top.className = "linear-issue-top";
-
-            var idSpan = document.createElement("span");
-            idSpan.className = "linear-issue-id";
-            idSpan.textContent = iss.identifier;
-            top.appendChild(idSpan);
-
-            var link = document.createElement("a");
-            link.className = "linear-issue-link";
-            link.textContent = iss.title;
-            if (iss.url && /^https:\/\//i.test(iss.url)) {
-              link.href = iss.url;
-              link.target = "_blank";
-              link.rel = "noopener noreferrer";
-            }
-            top.appendChild(link);
-            main.appendChild(top);
-            row.appendChild(main);
-
-            if (teamStates.length) {
-              var stSel = document.createElement("select");
-              stSel.className = "linear-state-select";
-              stSel.setAttribute("aria-label", "Status for " + iss.identifier);
-              for (var s = 0; s < teamStates.length; s++) {
-                var st = teamStates[s];
-                var sOpt = document.createElement("option");
-                sOpt.value = st.id;
-                sOpt.textContent = st.name;
-                if (iss.state && st.id === iss.state.id) sOpt.selected = true;
-                stSel.appendChild(sOpt);
-              }
-              stSel.addEventListener("change", function() {
-                updateLinearIssueState(iss.id, stSel.value, stSel);
-              });
-              row.appendChild(stSel);
-            }
-            listEl.appendChild(row);
-          })(issues[i]);
-        }
-      })
-      .catch(function(err) {
-        if (listEl) listEl.textContent = "";
-        setLinearMsg("linear-list-status", "err", "Failed to load issues: " + (err.message || err));
-      });
-  };
-
-  function initLinearOnBoot() {
-    var savedKey = getStoredLinearKey();
-    if (savedKey) {
-      hydrateLinearWorkspace(savedKey, true).catch(function() {
-        updateLinearHeaderBadge();
-      });
-    } else {
-      updateLinearHeaderBadge();
-    }
-  }
 
   // Boot using persisted preferences & stats, and pre-load static country borders
   loadStaticCountryBorders();
@@ -3369,7 +2757,6 @@
   var onboardBubble = document.getElementById("flag-map-onboard-bubble");
   if (onboardBubble) onboardBubble.style.display = flagOnboardingBubbleDismissed ? "none" : "block";
   startFlagTrainerRun(flagTrainerMode);
-  initLinearOnBoot();
 </script>
 </body>
 </html>
