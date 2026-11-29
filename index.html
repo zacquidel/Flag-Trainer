@@ -175,7 +175,7 @@
   .mc-choice-btn.mc-wrong { background: #dc2626 !important; border-color: #f87171 !important; color: #fff; }
 
   .flag-answer-box {
-    height: 116px; min-height: 116px; overflow-y: auto;
+    height: 98px; min-height: 98px; overflow-y: auto;
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
     background: rgba(30, 41, 59, 0.65); border-radius: 10px;
@@ -183,9 +183,6 @@
   }
   #flag-nation-name {
     font-size: 23px; font-weight: 800; color: #facc15; letter-spacing: 0.4px; line-height: 1.25;
-  }
-  #flag-nation-sub {
-    font-size: 12px; color: #38bdf8; font-weight: 600; margin-top: 2px; line-height: 1.3;
   }
   #flag-twin-box {
     font-size: 11.5px; color: #fde047; background: rgba(234, 179, 8, 0.12);
@@ -244,7 +241,7 @@
     .flag-stage { height: 210px; }
     .flag-stage.map-open #flag-img { transform-origin: center center; }
     #flag-map-panel { height: 260px; }
-    .flag-answer-box { height: auto; min-height: 116px; }
+    .flag-answer-box { height: auto; min-height: 98px; }
     #flag-mc-grid { grid-template-columns: 1fr; }
     .flag-action-row { flex-wrap: wrap; }
     #btn-flag-hint, #btn-flag-again { flex: 1; }
@@ -468,7 +465,6 @@
 
     <div class="flag-answer-box">
       <div id="flag-nation-name" style="color:#64748b; font-size:16px; font-weight:600;">Make your mental guess, use 💡 Hint (H), or click Reveal!</div>
-      <div id="flag-nation-sub"></div>
       <div id="flag-twin-box"></div>
     </div>
 
@@ -1741,31 +1737,45 @@
     drawer.innerHTML = '<span class="hint-placeholder">💡 Press H or click Hint for progressive clues (Region → Capital → Letters)</span>';
   }
 
-  window.triggerProgressiveFlagHint = function() {
-    if (flagState !== "guessing" || !currentFlagItem || currentHintLevel >= 4) return;
-    currentHintLevel++;
+  function appendHintChip(level) {
     var drawer = document.getElementById("flag-hints-drawer");
-    if (currentHintLevel === 1) {
+    if (!drawer || !currentFlagItem) return;
+    if (!drawer.classList.contains("has-hints")) {
       drawer.innerHTML = "";
       drawer.classList.add("has-hints");
     }
-
     var chip = document.createElement("span");
     chip.className = "hint-chip";
-    if (currentHintLevel === 1) {
+    if (level === 1) {
       var fam = currentFlagItem.twinGroup ? (" • 👯 " + currentFlagItem.twinGroup) : "";
       chip.textContent = "🌍 Region: " + currentFlagItem.subregion + fam;
-    } else if (currentHintLevel === 2) {
+    } else if (level === 2) {
       chip.textContent = "🏛️ Capital: " + currentFlagItem.capital;
-      if (flagTrainerMode === "map_pin" && flagStudyMap) {
-        flagStudyMap.easeTo({ center: [currentFlagItem.lng, currentFlagItem.lat], duration: 500 });
-      }
-    } else if (currentHintLevel === 3) {
+    } else if (level === 3) {
       chip.textContent = "🔤 " + buildWordMaskLevel3(currentFlagItem.name);
-    } else if (currentHintLevel === 4) {
+    } else if (level === 4) {
       chip.textContent = "🧩 " + buildWordMaskLevel4(currentFlagItem.name);
     }
     drawer.appendChild(chip);
+  }
+
+  function ensureRevealRegionCapitalHints() {
+    if (!currentFlagItem) return;
+    if (currentHintLevel < 1) {
+      appendHintChip(1);
+    }
+    if (currentHintLevel < 2) {
+      appendHintChip(2);
+    }
+  }
+
+  window.triggerProgressiveFlagHint = function() {
+    if (flagState !== "guessing" || !currentFlagItem || currentHintLevel >= 4) return;
+    currentHintLevel++;
+    appendHintChip(currentHintLevel);
+    if (currentHintLevel === 2 && flagTrainerMode === "map_pin" && flagStudyMap) {
+      flagStudyMap.easeTo({ center: [currentFlagItem.lng, currentFlagItem.lat], duration: 500 });
+    }
 
     var hBtn = document.getElementById("btn-flag-hint");
     hBtn.textContent = "💡 Hint " + currentHintLevel + "/4 (H)";
@@ -1840,8 +1850,7 @@
     nName.style.fontSize = "23px";
     nName.textContent = (prefixText || "") + currentFlagItem.name;
 
-    var subEl = document.getElementById("flag-nation-sub");
-    subEl.textContent = "🌍 " + currentFlagItem.subregion + "  |  🏛️ Capital: " + currentFlagItem.capital;
+    ensureRevealRegionCapitalHints();
 
     var twinBox = document.getElementById("flag-twin-box");
     if (currentFlagItem.twinNote) {
@@ -1957,7 +1966,6 @@
     var nName = document.getElementById("flag-nation-name");
     nName.style.color = "#64748b";
     nName.style.fontSize = "15px";
-    document.getElementById("flag-nation-sub").textContent = "";
 
     var mapPanel = document.getElementById("flag-map-panel");
     var actBtn = document.getElementById("btn-flag-action");
