@@ -1044,8 +1044,27 @@
     return el;
   }
 
+  function getMapLabelBeforeId() {
+    if (!flagStudyMap) return undefined;
+    var style = flagStudyMap.getStyle();
+    if (!style || !Array.isArray(style.layers)) return undefined;
+    var lastNonSymbolIdx = -1;
+    for (var i = 0; i < style.layers.length; i++) {
+      if (style.layers[i] && style.layers[i].type !== "symbol") {
+        lastNonSymbolIdx = i;
+      }
+    }
+    for (var j = lastNonSymbolIdx + 1; j < style.layers.length; j++) {
+      if (style.layers[j] && style.layers[j].type === "symbol") {
+        return style.layers[j].id;
+      }
+    }
+    return undefined;
+  }
+
   function setupMapOverlayLayers() {
     if (!flagStudyMap) return;
+    var beforeLabelId = getMapLabelBeforeId();
     if (!flagStudyMap.getSource("country-border-src")) {
       flagStudyMap.addSource("country-border-src", {
         type: "geojson",
@@ -1059,7 +1078,7 @@
           "fill-color": ["coalesce", ["get", "color"], "#22c55e"],
           "fill-opacity": 0.28
         }
-      });
+      }, beforeLabelId);
       flagStudyMap.addLayer({
         id: "country-border-line",
         type: "line",
@@ -1068,7 +1087,7 @@
           "line-color": ["coalesce", ["get", "color"], "#22c55e"],
           "line-width": 3
         }
-      });
+      }, beforeLabelId);
     }
     if (!flagStudyMap.getSource("guess-line-src")) {
       flagStudyMap.addSource("guess-line-src", {
@@ -1084,7 +1103,7 @@
           "line-width": 3,
           "line-dasharray": [2, 2]
         }
-      });
+      }, beforeLabelId);
     }
     mapStyleReady = true;
     if (currentOverlayData) {
