@@ -71,12 +71,6 @@ def check_static_audits(html: str, js_code: str) -> list[tuple[str, str]]:
     """Return list of (ticket, description) warnings for tracked perf/hygiene audits."""
     warnings = []
 
-    # VEX-40: backdrop-filter on mobile sticky .flag-action-row or animated filter on #flag-img
-    if re.search(r"\.flag-action-row\s*\{[^}]*backdrop-filter\s*:", html, flags=re.S):
-        warnings.append(("VEX-40", "Mobile .flag-action-row uses backdrop-filter over WebGL map"))
-    if re.search(r"#flag-img\s*\{[^}]*transition:[^;]*\bfilter\b", html, flags=re.S):
-        warnings.append(("VEX-40", "#flag-img animates CSS filter during zoom transition"))
-
     # VEX-49: Unused top-level helper functions
     unused = find_unreferenced_top_level_functions(js_code, html)
     if unused:
@@ -106,6 +100,14 @@ def check_static_regressions(html: str) -> list[str]:
             failures.append(f"VEX-38 regression: countries.geo.json has {len(geo.get('features', []))} features (expected 195)")
     if not (REPO_ROOT / "LICENSES.md").is_file():
         failures.append("VEX-38 regression: LICENSES.md missing from repo root")
+
+    # VEX-40: Mobile GPU compositing guardrails
+    if re.search(r"\.flag-action-row\s*\{[^}]*backdrop-filter\s*:", html, flags=re.S):
+        failures.append("VEX-40 regression: Mobile .flag-action-row uses backdrop-filter over WebGL map")
+    if re.search(r"#flag-img\s*\{[^}]*transition:[^;]*\bfilter\b", html, flags=re.S):
+        failures.append("VEX-40 regression: #flag-img animates CSS filter during zoom transition")
+    if re.search(r"transition:\s*all\b", html):
+        failures.append("VEX-40 regression: transition: all found in CSS")
     return failures
 
 
