@@ -1184,6 +1184,39 @@
     ["Zimbabwe", "Africa", "zw", "Harare", -19.02, 29.15, "Southern Africa", 0, "", "7 green-yellow-red-black stripes with white hoist triangle, red star, and golden Zimbabwe Bird."]
   ];
 
+  // Pre-normalized immutable nation records & lookup indexes built once at startup (VEX-46)
+  var NATIONS = [];
+  var NATIONS_BY_NAME = Object.create(null);
+  var NATIONS_BY_REGION = Object.create(null);
+  var NATIONS_BY_TWIN = Object.create(null);
+  var SV_MAJOR_NATIONS = [];
+  (function initNationIndexes() {
+    for (var i = 0; i < RAW_FLAG_NATIONS.length; i++) {
+      var r = RAW_FLAG_NATIONS[i];
+      var item = {
+        name: r[0],
+        region: r[1],
+        iso2: r[2],
+        capital: r[3] || "Capital",
+        lat: Number(r[4]) || 0,
+        lng: Number(r[5]) || 0,
+        subregion: r[6] || r[1],
+        svMajor: Boolean(r[7]),
+        twinGroup: r[8] || "",
+        twinNote: r[9] || ""
+      };
+      NATIONS.push(item);
+      NATIONS_BY_NAME[item.name] = item;
+      if (!NATIONS_BY_REGION[item.region]) NATIONS_BY_REGION[item.region] = [];
+      NATIONS_BY_REGION[item.region].push(item);
+      if (item.twinGroup) {
+        if (!NATIONS_BY_TWIN[item.twinGroup]) NATIONS_BY_TWIN[item.twinGroup] = [];
+        NATIONS_BY_TWIN[item.twinGroup].push(item);
+      }
+      if (item.svMajor) SV_MAJOR_NATIONS.push(item);
+    }
+  })();
+
   // =========================================================================
   // Configuration, Map Styles & Application State
   // =========================================================================
@@ -1482,18 +1515,24 @@
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
+  var missedFlagsCache = null;
+
   function getMissedFlagsMap() {
+    if (missedFlagsCache !== null) return missedFlagsCache;
     try {
       var raw = localStorage.getItem("flag_trainer_missed_v1");
-      return raw ? JSON.parse(raw) : {};
+      var parsed = raw ? JSON.parse(raw) : {};
+      missedFlagsCache = (parsed && typeof parsed === "object") ? parsed : {};
     } catch (e) {
-      return {};
+      missedFlagsCache = {};
     }
+    return missedFlagsCache;
   }
 
   function saveMissedFlagsMap(obj) {
+    missedFlagsCache = (obj && typeof obj === "object") ? obj : {};
     try {
-      localStorage.setItem("flag_trainer_missed_v1", JSON.stringify(obj));
+      localStorage.setItem("flag_trainer_missed_v1", JSON.stringify(missedFlagsCache));
     } catch (e) {}
     updateWeakestDropdownCount();
   }
@@ -1658,10 +1697,7 @@
 
   function findFlagItemByName(name) {
     if (currentFlagItem && currentFlagItem.name === name) return currentFlagItem;
-    for (var i = 0; i < RAW_FLAG_NATIONS.length; i++) {
-      if (RAW_FLAG_NATIONS[i][0] === name) return rowToFlagItem(RAW_FLAG_NATIONS[i]);
-    }
-    return null;
+    return NATIONS_BY_NAME[name] || null;
   }
 
   function resetRunStats(deckSize, reviewMode) {
@@ -1749,9 +1785,10 @@
 
   function getMissedFlagsCount() {
     var missedMap = getMissedFlagsMap();
+    var keys = Object.keys(missedMap);
     var count = 0;
-    for (var i = 0; i < RAW_FLAG_NATIONS.length; i++) {
-      if (missedMap[RAW_FLAG_NATIONS[i][0]]) count++;
+    for (var i = 0; i < keys.length; i++) {
+      if (missedMap[keys[i]] && NATIONS_BY_NAME[keys[i]]) count++;
     }
     return count;
   }
@@ -1762,35 +1799,23 @@
     opt.textContent = "🔴 My Missed / Weakest Flags (" + getMissedFlagsCount() + ")";
   }
 
-  function rowToFlagItem(r) {
-    return {
-      name: r[0],
-      region: r[1],
-      iso2: r[2],
-      capital: r[3] || "Capital",
-      lat: Number(r[4]) || 0,
-      lng: Number(r[5]) || 0,
-      subregion: r[6] || r[1],
-      svMajor: Boolean(r[7]),
-      twinGroup: r[8] || "",
-      twinNote: r[9] || ""
-    };
-  }
-
   function getFilteredFlagNations() {
-    var list = [];
-    var missedMap = getMissedFlagsMap();
-    for (var i = 0; i < RAW_FLAG_NATIONS.length; i++) {
-      var r = RAW_FLAG_NATIONS[i];
-      if (flagContinent === "All") {
-        list.push(rowToFlagItem(r));
-      } else if (flagContinent === "SV_Majors") {
-        if (r[7]) list.push(rowToFlagItem(r));
-      } else if (flagContinent === "Weakest") {
-        if (missedMap[r[0]]) list.push(rowToFlagItem(r));
-      } else if (r[1] === flagContinent) {
-        list.push(rowToFlagItem(r));
+    var list;
+    if (flagContinent === "All") {
+      list = NATIONS.slice(0);
+    } else if (flagContinent === "SV_Majors") {
+      list = SV_MAJOR_NATIONS.slice(0);
+    } else if (flagContinent === "Weakest") {
+      list = [];
+      var missedMap = getMissedFlagsMap();
+      var keys = Object.keys(missedMap);
+      for (var i = 0; i < keys.length; i++) {
+        if (missedMap[keys[i]] && NATIONS_BY_NAME[keys[i]]) {
+          list.push(NATIONS_BY_NAME[keys[i]]);
+        }
       }
+    } else {
+      list = (NATIONS_BY_REGION[flagContinent] || []).slice(0);
     }
     if (list.length === 0) {
       if (flagContinent === "Weakest") {
@@ -1800,9 +1825,7 @@
         saveStudyPrefs();
         showFlagToast("🎉 All Missed / Weakest Flags mastered! Switched back to All World (195).", "success");
       }
-      for (var j = 0; j < RAW_FLAG_NATIONS.length; j++) {
-        list.push(rowToFlagItem(RAW_FLAG_NATIONS[j]));
-      }
+      list = NATIONS.slice(0);
     }
     return list;
   }
@@ -2140,13 +2163,6 @@
     }
   };
 
-  document.addEventListener("click", function(e) {
-    var row = document.getElementById("flag-controls-row");
-    if (!row || !row.classList.contains("options-open")) return;
-    if (e.target && row.contains(e.target)) return;
-    closeMobileOptions();
-  });
-
   // =========================================================================
   // MapLibre Map Initialization, Style Cycling & Layer Cleanup
   // =========================================================================
@@ -2305,36 +2321,6 @@
       }
     }
     return false;
-  }
-
-  function getGeoJsonBbox(geojson) {
-    if (!geojson || !geojson.type || !geojson.coordinates) return null;
-    var minLng = 180, maxLng = -180, minLat = 90, maxLat = -90, count = 0;
-    function scanRing(ring) {
-      if (!Array.isArray(ring)) return;
-      for (var i = 0; i < ring.length; i++) {
-        var pt = ring[i];
-        if (Array.isArray(pt) && pt.length >= 2) {
-          var x = Number(pt[0]), y = Number(pt[1]);
-          if (x < minLng) minLng = x;
-          if (x > maxLng) maxLng = x;
-          if (y < minLat) minLat = y;
-          if (y > maxLat) maxLat = y;
-          count++;
-        }
-      }
-    }
-    if (geojson.type === "Polygon") {
-      scanRing(geojson.coordinates[0]);
-    } else if (geojson.type === "MultiPolygon") {
-      for (var p = 0; p < geojson.coordinates.length; p++) {
-        if (geojson.coordinates[p] && geojson.coordinates[p][0]) {
-          scanRing(geojson.coordinates[p][0]);
-        }
-      }
-    }
-    if (count === 0) return null;
-    return [[minLng, minLat], [maxLng, maxLat]];
   }
 
   function alignLngNear(lng, refLng) {
@@ -2519,18 +2505,17 @@
   // =========================================================================
   // Flag Preloading, Aspect-Ratio Fitting & Zoom Controls
   // =========================================================================
+  var activePreloadImg = null;
+
   function precacheNextFlagImage() {
-    if (flagDeck && flagDeck.length > 0) {
-      var nextIdx = (flagCursor < flagDeck.length) ? flagCursor : 0;
-      var nextItem = flagDeck[nextIdx];
-      if (nextItem) {
-        var targetUrl = getFlagImageUrl(nextItem.iso2);
-        if (precachedFlagUrls[targetUrl]) return;
-        precachedFlagUrls[targetUrl] = true;
-        var preImg = new Image();
-        preImg.src = targetUrl;
-      }
-    }
+    if (!flagDeck || flagDeck.length === 0 || flagCursor >= flagDeck.length) return;
+    var nextItem = flagDeck[flagCursor];
+    if (!nextItem) return;
+    var targetUrl = getFlagImageUrl(nextItem.iso2);
+    if (precachedFlagUrls[targetUrl]) return;
+    precachedFlagUrls[targetUrl] = true;
+    activePreloadImg = new Image();
+    activePreloadImg.src = targetUrl;
   }
 
   var flagIsZoomed = false;
@@ -2597,10 +2582,15 @@
   };
 
   document.addEventListener("click", function(e) {
-    if (!flagIsZoomed) return;
-    var imgEl = document.getElementById("flag-img");
-    if (imgEl && e.target !== imgEl) {
-      resetFlagZoom();
+    var row = document.getElementById("flag-controls-row");
+    if (row && row.classList.contains("options-open") && (!e.target || !row.contains(e.target))) {
+      closeMobileOptions();
+    }
+    if (flagIsZoomed) {
+      var imgEl = document.getElementById("flag-img");
+      if (imgEl && e.target !== imgEl) {
+        resetFlagZoom();
+      }
     }
   });
 
@@ -2868,6 +2858,23 @@
   // =========================================================================
   // 4-Way Multiple Choice Mode
   // =========================================================================
+  function pickRandomDistinct(pool, needed, seen, out) {
+    if (!pool || pool.length === 0 || needed <= 0) return;
+    var candidates = [];
+    for (var i = 0; i < pool.length; i++) {
+      var item = pool[i];
+      if (!seen[item.name]) candidates.push(item);
+    }
+    for (var k = 0; k < needed && candidates.length > 0; k++) {
+      var r = Math.floor(Math.random() * candidates.length);
+      var chosen = candidates[r];
+      seen[chosen.name] = true;
+      out.push(chosen);
+      candidates[r] = candidates[candidates.length - 1];
+      candidates.pop();
+    }
+  }
+
   function setupMultipleChoiceOptions(correctItem) {
     var grid = document.getElementById("flag-mc-grid");
     if (flagTrainerMode !== "multiple_choice") {
@@ -2876,26 +2883,20 @@
     }
     grid.style.display = "grid";
 
-    var sameTwin = [];
-    var sameCont = [];
-    var allOthers = [];
-    for (var i = 0; i < RAW_FLAG_NATIONS.length; i++) {
-      var cand = rowToFlagItem(RAW_FLAG_NATIONS[i]);
-      if (cand.name === correctItem.name) continue;
-      if (correctItem.twinGroup && cand.twinGroup === correctItem.twinGroup) {
-        sameTwin.push(cand);
-      } else if (cand.region === correctItem.region) {
-        sameCont.push(cand);
-      } else {
-        allOthers.push(cand);
-      }
+    var seen = Object.create(null);
+    seen[correctItem.name] = true;
+    var distractors = [];
+    if (correctItem.twinGroup && NATIONS_BY_TWIN[correctItem.twinGroup]) {
+      pickRandomDistinct(NATIONS_BY_TWIN[correctItem.twinGroup], 3 - distractors.length, seen, distractors);
     }
-    shuffleArrayInPlace(sameTwin);
-    shuffleArrayInPlace(sameCont);
-    shuffleArrayInPlace(allOthers);
+    if (distractors.length < 3 && NATIONS_BY_REGION[correctItem.region]) {
+      pickRandomDistinct(NATIONS_BY_REGION[correctItem.region], 3 - distractors.length, seen, distractors);
+    }
+    if (distractors.length < 3) {
+      pickRandomDistinct(NATIONS, 3 - distractors.length, seen, distractors);
+    }
 
-    var pool = sameTwin.concat(sameCont).concat(allOthers);
-    var choices = [correctItem, pool[0], pool[1], pool[2]];
+    var choices = [correctItem, distractors[0], distractors[1], distractors[2]];
     flagMcChoices = shuffleArrayInPlace(choices);
 
     for (var b = 0; b < 4; b++) {
@@ -3552,6 +3553,7 @@
       sessionStorage.removeItem(SESSION_STORAGE_KEY);
     } catch (e) {}
 
+    missedFlagsCache = {};
     flagStreak = 0;
     flagBestStreak = 0;
     flagTotalCorrect = 0;

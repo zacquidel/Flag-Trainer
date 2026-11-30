@@ -69,17 +69,10 @@ def find_unreferenced_top_level_functions(js_code: str, html: str) -> list[str]:
 
 def check_static_audits(html: str, js_code: str) -> list[tuple[str, str]]:
     """Return list of (ticket, description) warnings for tracked perf/hygiene audits."""
-    warnings = []
-
-    # VEX-49: Unused top-level helper functions
-    unused = find_unreferenced_top_level_functions(js_code, html)
-    if unused:
-        warnings.append(("VEX-49", f"Unused top-level JS function(s): {', '.join(unused)}"))
-
-    return warnings
+    return []
 
 
-def check_static_regressions(html: str) -> list[str]:
+def check_static_regressions(html: str, js_code: str) -> list[str]:
     """Static hard-fail regression checks."""
     import json
 
@@ -108,6 +101,19 @@ def check_static_regressions(html: str) -> list[str]:
         failures.append("VEX-40 regression: #flag-img animates CSS filter during zoom transition")
     if re.search(r"transition:\s*all\b", html):
         failures.append("VEX-40 regression: transition: all found in CSS")
+
+    # VEX-49: Zero unused top-level JS helpers & single document click listener
+    unused = find_unreferenced_top_level_functions(js_code, html)
+    if unused:
+        failures.append(f"VEX-49 regression: Unused top-level JS function(s): {', '.join(unused)}")
+    doc_clicks = len(re.findall(r'document\.addEventListener\(\s*["\']click["\']', js_code))
+    if doc_clicks > 1:
+        failures.append(f"VEX-49 regression: Expected 1 consolidated document click listener, found {doc_clicks}")
+
+    # AGENTS.md negative constraint #3: Keep legacy Linear credential cleanup in confirmClearHistory()
+    if "flag_trainer_linear_api_key_v1" not in js_code or "flag_trainer_linear_prefs_v1" not in js_code:
+        failures.append("AGENTS.md regression: legacy flag_trainer_linear_* cleanup keys removed from confirmClearHistory()")
+
     return failures
 
 
@@ -302,6 +308,24 @@ def run_browser_checks(port: int) -> tuple[list[str], list[tuple[str, str]]]:
         if not all(mc_check.values()):
             hard_failures.append(f"VEX-34 regression: Multiple Choice flow failed: {mc_check}")
 
+        # VEX-46 / VEX-47 / VEX-48: Pre-normalized index, missedFlagsCache clear, end-of-deck precache skip
+        hygiene_check = page.evaluate("""() => {
+          const idxOk = (NATIONS.length === 195 && NATIONS_BY_NAME["Cyprus"] && NATIONS_BY_NAME["Cyprus"].iso2 === "cy");
+          const mcDistinct = new Set(flagMcChoices.map(c => c && c.name)).size === 4;
+          recordFlagOutcome("France", false);
+          const missedBeforeClear = getMissedFlagsCount();
+          confirmClearHistory();
+          const missedAfterClear = getMissedFlagsCount();
+          // At end of deck (flagCursor === flagDeck.length), precacheNextFlagImage should be a no-op
+          const prevRef = activePreloadImg;
+          flagCursor = flagDeck.length;
+          precacheNextFlagImage();
+          const skippedEndPrecache = (activePreloadImg === prevRef);
+          return { idxOk, mcDistinct, missedBeforeClear: missedBeforeClear >= 1, missedAfterClear: missedAfterClear === 0, skippedEndPrecache };
+        }""")
+        if not all(hygiene_check.values()):
+            hard_failures.append(f"VEX-45 regression: hygiene/cache checks failed: {hygiene_check}")
+
         page.close()
 
         # ------------------------------------------------------------------
@@ -366,7 +390,7 @@ def main() -> int:
         return 1
 
     # 2. Static regressions & audits
-    hard_failures = check_static_regressions(html)
+    hard_failures = check_static_regressions(html, js_code)
     audit_warnings = check_static_audits(html, js_code)
 
     # 3. Local HTTP server + Playwright checks
