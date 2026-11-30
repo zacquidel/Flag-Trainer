@@ -1242,6 +1242,7 @@
   var currentOverlayData = null;
   var flagUserPinCoords = null;
   var flagUserPinMarker = null;
+  var flagPinEvaluating = false;
 
   // =========================================================================
   // Country Border GeoJSON Loading & Geometry Overrides
@@ -2141,7 +2142,8 @@
 
       flagStudyMap.on("click", function(e) {
         if (flagTrainerMode !== "map_pin" || flagState !== "guessing") return;
-        flagUserPinCoords = { lat: e.lngLat.lat, lng: e.lngLat.lng };
+        var wrappedLngLat = (e.lngLat && typeof e.lngLat.wrap === "function") ? e.lngLat.wrap() : e.lngLat;
+        flagUserPinCoords = { lat: wrappedLngLat.lat, lng: wrappedLngLat.lng };
         if (flagUserPinMarker) {
           flagUserPinMarker.setLngLat([flagUserPinCoords.lng, flagUserPinCoords.lat]);
         } else {
@@ -2540,7 +2542,7 @@
         type: "Feature",
         geometry: {
           type: "LineString",
-          coordinates: [[userCoords.lng, userCoords.lat], [item.lng, item.lat]]
+          coordinates: [[alignLngNear(userCoords.lng, item.lng), userCoords.lat], [item.lng, item.lat]]
         },
         properties: {}
       });
@@ -2876,12 +2878,18 @@
 
     var againBtn = document.getElementById("btn-flag-again");
     var actBtn = document.getElementById("btn-flag-action");
+    flagPinEvaluating = false;
     actBtn.disabled = false;
     actBtn.className = "next-state";
 
     if (flagTrainerMode === "smart_study") {
       againBtn.style.display = "inline-flex";
       setButtonLabelWithShortcut(actBtn, isMobileOrTouch() ? "🟢 Got It! Next" : "🟢 Got It! Next Flag", " (Space)");
+    } else if (flagTrainerMode === "map_pin") {
+      againBtn.style.display = "none";
+      flagPinEvaluating = true;
+      actBtn.disabled = true;
+      actBtn.textContent = "⏳ Checking pin...";
     } else {
       againBtn.style.display = "none";
       setButtonLabelWithShortcut(actBtn, "➡️ Next Flag", " (Space)");
@@ -2890,6 +2898,9 @@
     if (flagTrainerMode === "map_pin") {
       var uCoords = flagUserPinCoords;
       renderCountryOnStudyMap(currentFlagItem, uCoords, function(directHit, distKm) {
+        flagPinEvaluating = false;
+        actBtn.disabled = false;
+        setButtonLabelWithShortcut(actBtn, "➡️ Next Flag", " (Space)");
         recordFlagOutcome(currentFlagItem.name, directHit);
         if (directHit) {
           nName.style.color = "#4ade80";
@@ -3187,6 +3198,7 @@
 
     var mapPanel = document.getElementById("flag-map-panel");
     var actBtn = document.getElementById("btn-flag-action");
+    flagPinEvaluating = false;
     actBtn.className = "";
 
     clearFlagMapLayers();
@@ -3207,10 +3219,10 @@
     } else if (flagTrainerMode === "multiple_choice") {
       mapPanel.style.display = "none";
       nName.textContent = touchMode
-        ? "Tap one of the 4 nations above, or Reveal!"
-        : "Select one of the 4 nations above (Keys 1-4) or click Reveal!";
-      actBtn.disabled = false;
-      setButtonLabelWithShortcut(actBtn, touchMode ? "👁️ Skip / Reveal" : "👁️ Skip / Reveal Answer", " (Space)");
+        ? "Tap one of the 4 nations above!"
+        : "Select one of the 4 nations above (Keys 1–4)!";
+      actBtn.disabled = true;
+      actBtn.textContent = touchMode ? "🎛️ Tap a Nation Above" : "🎛️ Select One of the 4 Nations Above";
     } else {
       mapPanel.style.display = "none";
       nName.textContent = touchMode
@@ -3227,8 +3239,10 @@
   window.handleFlagMainButton = function() {
     if (flagState === "guessing") {
       if (flagTrainerMode === "map_pin" && !flagUserPinCoords) return;
+      if (flagTrainerMode === "multiple_choice") return;
       revealCurrentFlagCard("");
     } else if (flagState === "revealed") {
+      if (flagPinEvaluating) return;
       if (flagTrainerMode === "smart_study") {
         gradeFlagCard(true);
       } else {
@@ -3249,7 +3263,7 @@
     flagDeck = buildShuffledFlagDeck();
     var optEndlessNr = document.getElementById("opt-flag-endless-nr");
     if (optEndlessNr) {
-      optEndlessNr.textContent = "♾️ Classic Deck Sweep (" + flagDeck.length + " Flags)";
+      optEndlessNr.textContent = "♾️ Classic Deck Sweep (" + getFilteredFlagNations().length + " Flags)";
     }
     flagCursor = 0;
     flagSeenCount = 0;

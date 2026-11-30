@@ -125,7 +125,7 @@ def run_browser_checks(port: int) -> tuple[list[str], list[tuple[str, str]]]:
         if not va_ok:
             hard_failures.append("VEX-22 regression: Vatican City border override or hit-test failed")
 
-        # Negative constraint: Cyprus full-island override (VEX-28 — audit warn if not merged yet, hard-fail once present)
+        # Negative constraint: Cyprus full-island override (VEX-28)
         cy_check = page.evaluate("""() => {
           const cy = findFlagItemByName("Cyprus");
           const g = getCountryGeometry(cy);
@@ -137,11 +137,8 @@ def run_browser_checks(port: int) -> tuple[list[str], list[tuple[str, str]]]:
             karpas: isLatLngInsideGeoJson(35.55, 34.30, g),
           };
         }""")
-        if cy_check.get("hasOverride"):
-            if not (cy_check["south"] and cy_check["north"] and cy_check["karpas"]):
-                hard_failures.append(f"VEX-28 regression: Cyprus full-island hit-test failed: {cy_check}")
-        else:
-            audit_warnings.append(("VEX-28", f"Cyprus full-island override not on this branch ({cy_check})"))
+        if not (cy_check.get("hasOverride") and cy_check["south"] and cy_check["north"] and cy_check["karpas"]):
+            hard_failures.append(f"VEX-28 regression: Cyprus full-island override/hit-test failed: {cy_check}")
 
         # Check map_pin mode: Hint 2 map movement (VEX-23) + post-guess auto-move + antimeridian wrap (VEX-31)
         page.evaluate('changeFlagTrainerMode("map_pin")')
@@ -160,7 +157,7 @@ def run_browser_checks(port: int) -> tuple[list[str], list[tuple[str, str]]]:
         }""")
         hint2_delta = abs(after_hint2["lng"] - before["lng"]) + abs(after_hint2["lat"] - before["lat"])
         if hint2_delta > 0.01:
-            audit_warnings.append(("VEX-23", f"Hint 2 moved map camera in map_pin mode (delta={hint2_delta:.2f} deg)"))
+            hard_failures.append(f"VEX-23 regression: Hint 2 moved map camera in map_pin mode (delta={hint2_delta:.2f} deg)")
 
         # Post-guess reveal must still move the map
         page.evaluate("""() => {
@@ -178,7 +175,7 @@ def run_browser_checks(port: int) -> tuple[list[str], list[tuple[str, str]]]:
         if post_reveal["state"] != "revealed" or reveal_delta < 1.0:
             hard_failures.append(f"Post-guess auto map move broken: before={before}, post={post_reveal}")
 
-        # VEX-31 audit: wrapped longitude click on map_pin
+        # VEX-31: wrapped longitude click on map_pin
         wrap_ok = page.evaluate("""() => {
           const jp = findFlagItemByName("Japan");
           const g = getCountryGeometry(jp);
@@ -192,9 +189,38 @@ def run_browser_checks(port: int) -> tuple[list[str], list[tuple[str, str]]]:
           return !!(flagUserPinCoords && isLatLngInsideGeoJson(flagUserPinCoords.lat, flagUserPinCoords.lng, g));
         }""")
         if not wrap_ok:
-            audit_warnings.append(("VEX-31", "map_pin click handler does not wrap longitudes (lng + 360 misses Japan)"))
+            hard_failures.append("VEX-31 regression: map_pin click handler failed to wrap longitudes (lng + 360)")
 
-        # VEX-32 audit: Look-Alikes should not corrupt Classic Deck Sweep count
+        # VEX-33: async race guard keeps Next disabled until border evaluation promise resolves
+        race_check = page.evaluate("""async () => {
+          const origPromise = countryBordersPromise;
+          let releaseBorders;
+          countryBordersPromise = new Promise(resolve => { releaseBorders = resolve; });
+          const answeredBefore = flagTotalAnswered;
+          const cardBefore = currentFlagItem ? currentFlagItem.name : null;
+          flagState = "guessing";
+          flagUserPinCoords = { lat: 0, lng: 0 };
+          handleFlagMainButton();
+          const btn = document.getElementById("btn-flag-action");
+          const disabledWhilePending = btn.disabled && flagPinEvaluating === true;
+          // Attempt premature Space/Next click while border promise is still pending
+          handleFlagMainButton();
+          const stayedOnSameCard = currentFlagItem && currentFlagItem.name === cardBefore;
+          releaseBorders();
+          await countryBordersPromise;
+          await new Promise(r => setTimeout(r, 30));
+          countryBordersPromise = origPromise;
+          return {
+            disabledWhilePending,
+            stayedOnSameCard,
+            enabledAfterResolve: !btn.disabled && flagPinEvaluating === false,
+            gradedAfterResolve: flagTotalAnswered === answeredBefore + 1,
+          };
+        }""")
+        if not all(race_check.values()):
+            hard_failures.append(f"VEX-33 regression: map_pin async grading guard failed: {race_check}")
+
+        # VEX-32: Look-Alikes must not corrupt Classic Deck Sweep count
         la_check = page.evaluate("""() => {
           startFlagTrainerRun("look_alikes");
           const opt = document.getElementById("opt-flag-endless-nr").textContent;
@@ -202,20 +228,30 @@ def run_browser_checks(port: int) -> tuple[list[str], list[tuple[str, str]]]:
           return { opt, expected, ok: opt.includes("(" + expected + " ") };
         }""")
         if not la_check["ok"]:
-            audit_warnings.append(("VEX-32", f"Look-Alikes corrupted Classic Deck Sweep label: {la_check['opt']!r} (expected {la_check['expected']})"))
+            hard_failures.append(f"VEX-32 regression: Look-Alikes corrupted Classic Deck Sweep label: {la_check['opt']!r} (expected {la_check['expected']})")
 
-        # VEX-34 audit: Multiple Choice skip should disable MC buttons & highlight correct answer
-        mc_skip = page.evaluate("""() => {
+        # VEX-34: Multiple Choice disables main button while guessing (no Skip); picking a choice locks/highlights/enables Next
+        mc_check = page.evaluate("""() => {
           startFlagTrainerRun("multiple_choice");
+          const btn = document.getElementById("btn-flag-action");
+          const disabledWhileGuessing = btn.disabled;
           handleFlagMainButton();
+          const blockedSpaceSkip = (flagState === "guessing");
+          const answeredBefore = flagTotalAnswered;
+          submitFlagMcChoice(0);
           const btns = [0, 1, 2, 3].map(i => document.getElementById("mc-btn-" + i));
           return {
+            disabledWhileGuessing,
+            blockedSpaceSkip,
+            revealedAfterChoice: flagState === "revealed",
+            nextEnabledAfterChoice: !btn.disabled,
+            gradedAfterChoice: flagTotalAnswered === answeredBefore + 1,
             allDisabled: btns.every(b => b.disabled),
             hasCorrectHighlight: btns.some(b => b.classList.contains("mc-correct")),
           };
         }""")
-        if not (mc_skip["allDisabled"] and mc_skip["hasCorrectHighlight"]):
-            audit_warnings.append(("VEX-34", f"MC Skip left buttons unlocked/unhighlighted: {mc_skip}"))
+        if not all(mc_check.values()):
+            hard_failures.append(f"VEX-34 regression: Multiple Choice flow failed: {mc_check}")
 
         page.close()
 
