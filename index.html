@@ -9,6 +9,9 @@
 <title>Flag Trainer &amp; Geography Study Suite</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.6.1/maplibre-gl.css" />
 <style>
+  /* =========================================================================
+     Base Layout & Card Shell
+     ========================================================================= */
   * { box-sizing: border-box; }
   html, body {
     width: 100%; min-height: 100%; margin: 0; padding: 0;
@@ -37,6 +40,9 @@
     color: #f8fafc; box-shadow: 0 15px 50px rgba(0,0,0,0.85); text-align: center;
     display: flex; flex-direction: column; gap: 14px; position: relative;
   }
+  /* =========================================================================
+     Header Bar & Study Stat Badges
+     ========================================================================= */
   .flag-header-bar {
     display: flex; justify-content: space-between; align-items: center;
     border-bottom: 1px solid #334155; padding-bottom: 12px; flex-wrap: wrap; gap: 10px;
@@ -57,6 +63,9 @@
   .mini-btn:hover { background: #334155; border-color: #38bdf8; }
   .clear-label-short, .map-label-short { display: none; }
 
+  /* =========================================================================
+     Controls Row, Selects & Onboarding Study Tip Bubble
+     ========================================================================= */
   .flag-controls-row {
     display: flex; justify-content: space-between; align-items: center;
     background: #1e293b; padding: 10px 16px; border-radius: 10px; border: 1px solid #334155;
@@ -115,6 +124,9 @@
     border-color: transparent transparent #7dd3fc transparent;
   }
 
+  /* =========================================================================
+     Work Area: Flag Stage, Lightbox Zoom & Study Map Panel
+     ========================================================================= */
   .flag-work-area {
     display: flex; gap: 12px; align-items: stretch; justify-content: center;
     min-height: 290px;
@@ -188,6 +200,9 @@
   }
   #btn-map-style:hover { border-color: #38bdf8; color: #38bdf8; }
 
+  /* =========================================================================
+     Progressive Hints Drawer & Multiple Choice Grid
+     ========================================================================= */
   #flag-hints-drawer {
     background: rgba(15, 23, 42, 0.45); border: 1px dashed rgba(51, 65, 85, 0.8); border-radius: 8px;
     padding: 5px 10px; min-height: 36px; font-size: 11.5px; color: #e2e8f0; display: flex;
@@ -218,6 +233,9 @@
   .mc-choice-btn.mc-wrong { background: #dc2626 !important; border-color: #f87171 !important; color: #fff; }
   .mc-key-hint { color: #64748b; font-size: 12px; flex-shrink: 0; }
 
+  /* =========================================================================
+     Answer Reveal Box & Visual ID / Wikipedia Link
+     ========================================================================= */
   .flag-answer-box {
     height: 104px; min-height: 104px; overflow-y: auto;
     display: flex; flex-direction: column;
@@ -249,6 +267,9 @@
     color: #ffffff; text-decoration: underline;
   }
 
+  /* =========================================================================
+     Primary Action Buttons, Map Pin Markers & Shortcuts Footer
+     ========================================================================= */
   .flag-action-row {
     display: flex; gap: 10px; align-items: stretch; width: 100%; min-height: 54px;
   }
@@ -294,6 +315,9 @@
     display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;
   }
 
+  /* =========================================================================
+     Toast Notification Banner
+     ========================================================================= */
   #flag-toast {
     position: absolute; top: 14px; left: 50%;
     transform: translateX(-50%) translateY(-8px);
@@ -422,6 +446,9 @@
   }
   #btn-summary-new-run:hover { background: #16a34a; transform: translateY(-1px); }
 
+  /* =========================================================================
+     Touch & Mobile Responsive Overrides
+     ========================================================================= */
   .header-stats { display: contents; }
   .kbd-hint { margin-left: 0.32em; }
 
@@ -764,10 +791,16 @@
 
 <div class="page-wrap">
   <div class="flag-card">
+    <!-- =========================================================================
+         Toast Notification Banner
+         ========================================================================= -->
     <div id="flag-toast" role="status" aria-live="polite">
       <span id="flag-toast-msg"></span>
       <button type="button" class="toast-close" onclick="hideFlagToast()" aria-label="Dismiss notification">✕</button>
     </div>
+    <!-- =========================================================================
+         Header Bar (Title, Stats & Clear History)
+         ========================================================================= -->
     <div class="flag-header-bar">
       <h1>🏳️ FLAG TRAINER<span class="title-desktop-sub"> &amp; GEOGRAPHY STUDY SUITE</span></h1>
       <div class="header-right">
@@ -782,6 +815,9 @@
       </div>
     </div>
 
+    <!-- =========================================================================
+         Controls Bar (Deck, Mode, Map Toggle & Progress)
+         ========================================================================= -->
     <div class="flag-controls-row" id="flag-controls-row">
       <button id="btn-mobile-options" type="button" onclick="toggleMobileOptions(event)" aria-expanded="false" aria-controls="flag-controls-row" title="Show or hide Deck and Mode options">⚙️ Deck &amp; Mode ▾</button>
       <div class="control-group control-deck">
@@ -821,6 +857,9 @@
       <div id="flag-progress-badge" style="color:#38bdf8; font-weight:700;">Card 1 / 195</div>
     </div>
 
+    <!-- =========================================================================
+         Work Area (Flag Stage & Interactive Study Map)
+         ========================================================================= -->
     <div class="flag-work-area">
       <div class="flag-stage" id="flag-stage" onclick="if (flagIsZoomed) resetFlagZoom()">
         <div id="flag-loading">⏳ Loading Flag...</div>
@@ -840,8 +879,14 @@
       </div>
     </div>
 
+    <!-- =========================================================================
+         Progressive Hints Drawer
+         ========================================================================= -->
     <div id="flag-hints-drawer"></div>
 
+    <!-- =========================================================================
+         4-Way Multiple Choice Grid
+         ========================================================================= -->
     <div id="flag-mc-grid">
       <button class="mc-choice-btn" id="mc-btn-0" onclick="submitFlagMcChoice(0)"></button>
       <button class="mc-choice-btn" id="mc-btn-1" onclick="submitFlagMcChoice(1)"></button>
@@ -849,17 +894,26 @@
       <button class="mc-choice-btn" id="mc-btn-3" onclick="submitFlagMcChoice(3)"></button>
     </div>
 
+    <!-- =========================================================================
+         Answer Reveal Box & Visual ID Note
+         ========================================================================= -->
     <div class="flag-answer-box">
       <div id="flag-nation-name" class="is-prompt">Make your mental guess, use 💡 Hint, or Reveal!</div>
       <a id="flag-twin-box" href="#" target="_blank" rel="noopener noreferrer" title="Read about this flag on Wikipedia"></a>
     </div>
 
+    <!-- =========================================================================
+         Primary Action Buttons (Hint / Study Again / Reveal & Next)
+         ========================================================================= -->
     <div class="flag-action-row">
       <button id="btn-flag-hint" onclick="triggerProgressiveFlagHint()" title="Reveal progressive clues: 1. Sub-Region, 2. Capital City, 3. First Letter, 4. Partial Spelling (Shortcut: H)">💡 Hint 0/4<span class="kbd-hint"> (H)</span></button>
       <button id="btn-flag-again" onclick="gradeFlagCard(false)" title="Re-insert this flag 4 cards deeper into your study deck and save to My Missed Flags (Shortcut: R)">🔴 Study Again<span class="kbd-hint"> (R)</span></button>
       <button id="btn-flag-action" onclick="handleFlagMainButton()">👁️ Reveal Nation<span class="kbd-hint"> (Space)</span></button>
     </div>
 
+    <!-- =========================================================================
+         End-of-Deck Completion Summary Panel
+         ========================================================================= -->
     <div id="flag-summary-panel" aria-live="polite">
       <div class="summary-header">
         <h2 id="summary-title">🏁 Deck Complete!</h2>
@@ -895,6 +949,9 @@
       </div>
     </div>
 
+    <!-- =========================================================================
+         Keyboard Shortcuts Footer
+         ========================================================================= -->
     <div class="shortcuts-footer">
       <span><b>Space / Enter:</b> Reveal / Next</span>
       <span><b>H:</b> Progressive Hint</span>
@@ -904,6 +961,9 @@
   </div>
 </div>
 
+<!-- =========================================================================
+     Clear Study History Confirmation Modal
+     ========================================================================= -->
 <div id="clear-history-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="clear-history-modal-title" onclick="if (event.target === this) closeClearHistoryModal()">
   <div class="clear-history-modal">
     <div class="clear-history-modal-header">
@@ -924,6 +984,9 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.6.1/maplibre-gl.js"></script>
 <script>
+  // =========================================================================
+  // Nation Dataset (195 Sovereign Nations)
+  // =========================================================================
   // Schema: [0:Name, 1:Continent, 2:ISO2, 3:Capital, 4:Lat, 5:Lng, 6:SubRegion, 7:SV_Major(1/0), 8:TwinGroup, 9:TwinNote]
   var RAW_FLAG_NATIONS = [
     ["Afghanistan", "Asia", "af", "Kabul", 33.93, 67.71, "South/Central Asia", 0, "", ""],
@@ -1123,6 +1186,9 @@
     ["Zimbabwe", "Africa", "zw", "Harare", -19.02, 29.15, "Southern Africa", 0, "", "7 green-yellow-red-black stripes with white hoist triangle, red star, and golden Zimbabwe Bird."]
   ];
 
+  // =========================================================================
+  // Configuration, Map Styles & Application State
+  // =========================================================================
   var MAP_STYLES = [
     { name: "Liberty",  url: "https://tiles.openfreemap.org/styles/liberty",  fallbackUrl: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json" },
     { name: "Dark",     url: "https://tiles.openfreemap.org/styles/dark",     fallbackUrl: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json" },
@@ -1177,6 +1243,9 @@
   var flagUserPinCoords = null;
   var flagUserPinMarker = null;
 
+  // =========================================================================
+  // Country Border GeoJSON Loading & Geometry Overrides
+  // =========================================================================
   // Static Natural Earth GeoJSON index (loaded from ./countries.geo.json with remote CDN fallback)
   var countryBordersByIso = {};
   var countryBordersByName = {};
@@ -1277,6 +1346,35 @@
   }
 
   var COUNTRY_BORDER_OVERRIDES = {
+    // Natural Earth 1:50m splits Cyprus along the Green Line, omitting Northern Cyprus (~39% of the island);
+    // use the full-island 1:10m coastline so the reveal overlay and hit-test match the complete island & flag silhouette
+    "cy": {
+      type: "Polygon",
+      coordinates: [[
+        [34.5925, 35.692], [34.5442, 35.6784], [34.3615, 35.6083], [34.3197, 35.5862], [34.1817, 35.5542], [34.1312, 35.5113],
+        [34.0763, 35.4943], [34.0356, 35.4714], [33.8346, 35.41], [33.7835, 35.4167], [33.6603, 35.3593], [33.4275, 35.3289],
+        [33.2806, 35.3425], [33.2625, 35.3494], [33.1401, 35.3622], [33.0698, 35.3587], [32.9854, 35.3746], [32.9443, 35.3945],
+        [32.9204, 35.3978], [32.9321, 35.3663], [32.936, 35.3366], [32.9347, 35.2706], [32.9294, 35.233], [32.9147, 35.2008],
+        [32.8926, 35.175], [32.8652, 35.157], [32.8284, 35.1486], [32.8014, 35.1571], [32.7764, 35.1708], [32.7454, 35.178],
+        [32.6504, 35.1881], [32.6194, 35.1849], [32.5747, 35.1706], [32.554, 35.178], [32.5482, 35.176], [32.5435, 35.1665],
+        [32.5276, 35.157], [32.502, 35.1092], [32.4797, 35.083], [32.45, 35.0588], [32.4138, 35.043], [32.3723, 35.0415],
+        [32.3534, 35.0479], [32.3069, 35.0856], [32.2866, 35.0972], [32.2752, 35.0911], [32.2717, 35.0728], [32.2761, 35.0478],
+        [32.3059, 35.0014], [32.3122, 34.9503], [32.3314, 34.9242], [32.3228, 34.9114], [32.3234, 34.8984], [32.3377, 34.8764],
+        [32.3792, 34.8491], [32.4024, 34.7965], [32.4133, 34.7535], [32.4191, 34.748], [32.4758, 34.7132], [32.4933, 34.7073],
+        [32.5567, 34.6994], [32.6262, 34.6665], [32.6658, 34.6522], [32.7074, 34.6454], [32.7492, 34.6498], [32.8128, 34.6686],
+        [32.8343, 34.671], [32.9136, 34.6567], [32.9159, 34.6394], [32.9447, 34.5937], [32.9409, 34.5685], [33.0303, 34.5685],
+        [33.0303, 34.5748], [33.0091, 34.5974], [33.0099, 34.6249], [33.0259, 34.6513], [33.0864, 34.6948], [33.1736, 34.7051],
+        [33.2456, 34.6982], [33.2601, 34.7005], [33.2966, 34.7182], [33.3709, 34.7309], [33.3992, 34.7453], [33.4002, 34.7734],
+        [33.4152, 34.7585], [33.4387, 34.7628], [33.4676, 34.7743], [33.5132, 34.7855], [33.5442, 34.815], [33.6056, 34.8218],
+        [33.617, 34.8453], [33.6326, 34.8525], [33.6348, 34.8976], [33.6467, 34.932], [33.6541, 34.9447], [33.6803, 34.9663],
+        [33.7173, 34.9778], [33.7604, 34.9797], [33.8042, 34.9726], [33.8474, 34.9425], [33.8623, 34.9379], [33.8745, 34.9412],
+        [33.8999, 34.9652], [33.9102, 34.9702], [33.9573, 34.9819], [34.0116, 34.9876], [34.0345, 34.9725], [34.0594, 34.9666],
+        [34.0991, 34.9652], [34.0871, 34.9719], [34.0734, 34.9881], [34.051, 35.033], [33.9787, 35.0875], [33.9536, 35.1226],
+        [33.8999, 35.1645], [33.9074, 35.2429], [33.9121, 35.26], [33.9236, 35.2786], [33.9517, 35.3115], [33.9714, 35.3213],
+        [34.0198, 35.3144], [34.0438, 35.3153], [34.0589, 35.3241], [34.0855, 35.3699], [34.1091, 35.3943], [34.1377, 35.4151],
+        [34.3523, 35.5207], [34.4414, 35.5836], [34.5423, 35.6373], [34.5728, 35.6435], [34.5789, 35.6784], [34.5925, 35.692]
+      ]]
+    },
     // Natural Earth 1:50m places Vatican City ~1.4 km west over Rome; use surveyed wall/St. Peter's Square boundary
     "va": {
       type: "Polygon",
@@ -1317,6 +1415,9 @@
     return null;
   }
 
+  // =========================================================================
+  // Geodesic Distance & Persistent Storage (Prefs, Stats & Missed Flags)
+  // =========================================================================
   function getDistanceKm(lat1, lon1, lat2, lon2) {
     var R = 6371;
     var dLat = (lat2 - lat1) * Math.PI / 180;
@@ -1563,6 +1664,9 @@
     updateStudyStatsBadges();
   }
 
+  // =========================================================================
+  // Toast Notifications & Deck Filtering / Shuffling
+  // =========================================================================
   var flagToastTimer = null;
 
   function hideFlagToast() {
@@ -1681,6 +1785,9 @@
     return shuffleArrayInPlace(pool);
   }
 
+  // =========================================================================
+  // Flag Image Asset URLs & Progress Badge
+  // =========================================================================
   var localFlagsUnavailable = false;
   var precachedFlagUrls = {};
 
@@ -1703,6 +1810,9 @@
     badge.textContent = prefix + "Card " + flagCursor + " / " + flagDeck.length;
   }
 
+  // =========================================================================
+  // MapLibre Overlay Layers & Style Helpers
+  // =========================================================================
   function createDotElement(className) {
     var el = document.createElement("div");
     el.className = "map-dot-pin " + className;
@@ -1892,6 +2002,9 @@
     applyFocusRingPaint(data.focusRingFade || null);
   }
 
+  // =========================================================================
+  // Responsive / Touch Helpers & Mobile Deck/Mode Drawer
+  // =========================================================================
   function isMobileOrTouch() {
     return !!(
       typeof window !== "undefined" &&
@@ -1959,6 +2072,9 @@
     closeMobileOptions();
   });
 
+  // =========================================================================
+  // MapLibre Map Initialization, Style Cycling & Layer Cleanup
+  // =========================================================================
   function ensureFlagStudyMap() {
     if (typeof maplibregl === "undefined") return;
     if (!flagStudyMap) {
@@ -2075,6 +2191,9 @@
     });
   }
 
+  // =========================================================================
+  // GeoJSON Geometry, Point-in-Polygon & Camera Framing Helpers
+  // =========================================================================
   function isPointInRing(lng, lat, ring) {
     var inside = false;
     for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -2291,6 +2410,9 @@
     return maxSpan < 1.5;
   }
 
+  // =========================================================================
+  // Flag Preloading, Aspect-Ratio Fitting & Zoom Controls
+  // =========================================================================
   function precacheNextFlagImage() {
     if (flagDeck && flagDeck.length > 0) {
       var nextIdx = (flagCursor < flagDeck.length) ? flagCursor : 0;
@@ -2399,6 +2521,9 @@
     setTimeout(handleViewportResize, 150);
   });
 
+  // =========================================================================
+  // Reveal Map Rendering & Pin-to-Guess Evaluation
+  // =========================================================================
   function renderCountryOnStudyMap(item, userCoords, onPinEvaluated) {
     var panel = document.getElementById("flag-map-panel");
     panel.style.display = "flex";
@@ -2506,6 +2631,9 @@
     });
   }
 
+  // =========================================================================
+  // Map-on-Reveal Toggle & Onboarding Study Tip
+  // =========================================================================
   window.toggleFlagMapOnReveal = function() {
     flagShowMapOnReveal = !flagShowMapOnReveal;
     dismissFlagOnboardingBubble();
@@ -2534,6 +2662,9 @@
   }
   window.dismissFlagOnboardingBubble = dismissFlagOnboardingBubble;
 
+  // =========================================================================
+  // Progressive Hint System (Word Masks & Hint Chips)
+  // =========================================================================
   function buildWordMaskLevel3(nameStr) {
     var words = nameStr.split(" ");
     var maskedWords = [];
@@ -2615,15 +2746,15 @@
     if (flagState !== "guessing" || !currentFlagItem || currentHintLevel >= 4) return;
     currentHintLevel++;
     appendHintChip(currentHintLevel);
-    if (currentHintLevel === 2 && flagTrainerMode === "map_pin" && flagStudyMap) {
-      flagStudyMap.easeTo({ center: [currentFlagItem.lng, currentFlagItem.lat], duration: 500 });
-    }
 
     var hBtn = document.getElementById("btn-flag-hint");
     setButtonLabelWithShortcut(hBtn, "💡 Hint " + currentHintLevel + "/4", " (H)");
     if (currentHintLevel >= 4) hBtn.disabled = true;
   };
 
+  // =========================================================================
+  // 4-Way Multiple Choice Mode
+  // =========================================================================
   function setupMultipleChoiceOptions(correctItem) {
     var grid = document.getElementById("flag-mc-grid");
     if (flagTrainerMode !== "multiple_choice") {
@@ -2681,6 +2812,9 @@
     revealCurrentFlagCard(isCorrect ? "✅ Correct! — " : "❌ Missed! It is ");
   };
 
+  // =========================================================================
+  // Wikipedia Flag Links, Card Reveal & Smart Study Grading
+  // =========================================================================
   var FLAG_WIKI_SLUG_OVERRIDES = {
     "Bahamas": "Flag_of_the_Bahamas",
     "Cabo Verde": "Flag_of_Cape_Verde",
@@ -2784,6 +2918,9 @@
     loadNextFlagCard();
   };
 
+  // =========================================================================
+  // End-of-Deck Completion Summary & Missed-Flag Review
+  // =========================================================================
   function hideDeckCompletionSummary() {
     var card = document.querySelector(".flag-card");
     if (card) card.classList.remove("is-deck-complete");
@@ -2969,6 +3106,9 @@
     startFlagTrainerRun(flagTrainerMode);
   };
 
+  // =========================================================================
+  // Card Lifecycle, Run Management & Mode/Deck Switching
+  // =========================================================================
   function loadNextFlagCard() {
     if (flagSeenCount >= 1) {
       dismissFlagOnboardingBubble();
@@ -3138,6 +3278,9 @@
     startFlagTrainerRun(newMode);
   };
 
+  // =========================================================================
+  // Global Keyboard Shortcuts
+  // =========================================================================
   window.addEventListener("keydown", function(e) {
     var openDialog = document.querySelector("#clear-history-modal-overlay.open, [role='dialog'].open");
     if (openDialog) {
@@ -3275,6 +3418,9 @@
     showFlagToast("🗑️ Study history cleared.", "success");
   };
 
+  // =========================================================================
+  // Application Bootstrap
+  // =========================================================================
   // Boot using persisted preferences & stats, and pre-load static country borders
   loadStaticCountryBorders();
   updateWeakestDropdownCount();
