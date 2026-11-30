@@ -90,7 +90,7 @@
   #btn-flag-map-toggle {
     background: #0f172a; color: #38bdf8; border: 1px solid #38bdf8;
     padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;
-    transition: all 0.15s ease; white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease; white-space: nowrap;
   }
   #btn-flag-map-toggle.off-state {
     color: #94a3b8; border-color: #475569; background: #1e293b;
@@ -144,7 +144,7 @@
     filter: drop-shadow(0 8px 20px rgba(0,0,0,0.65));
     transform-origin: center center;
     transform: scale(1);
-    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     cursor: zoom-in; user-select: none; position: relative; z-index: 2;
   }
   .flag-stage.map-open #flag-img {
@@ -152,7 +152,6 @@
   }
   #flag-img.is-zoomed {
     transform: scale(1.4);
-    filter: drop-shadow(0 16px 36px rgba(0,0,0,0.88));
     cursor: zoom-out;
     z-index: 10;
   }
@@ -224,7 +223,8 @@
   .mc-choice-btn {
     background: #1e293b; color: #f8fafc; border: 1px solid #475569;
     padding: 11px 14px; border-radius: 9px; font-size: 14px; font-weight: 700;
-    cursor: pointer; text-align: left; transition: all 0.12s ease;
+    cursor: pointer; text-align: left;
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
   .mc-choice-btn:hover:not(:disabled) { background: #334155; border-color: #38bdf8; }
@@ -275,7 +275,8 @@
   #btn-flag-hint {
     background: #1e293b; color: #facc15; border: 1px solid #eab308;
     padding: 0 18px; min-height: 54px; font-size: 14px; font-weight: 800; border-radius: 12px;
-    cursor: pointer; white-space: nowrap; transition: all 0.15s ease;
+    cursor: pointer; white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
     display: inline-flex; align-items: center; justify-content: center;
   }
   #btn-flag-hint:hover:not(:disabled) { background: #334155; }
@@ -628,8 +629,7 @@
       margin: auto -12px 0;
       width: calc(100% + 24px);
       padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
-      background: rgba(15, 23, 42, 0.96);
-      backdrop-filter: blur(8px);
+      background: #0f172a;
       border-top: 1px solid #1e293b;
     }
     #btn-flag-hint {
@@ -1883,12 +1883,42 @@
   }
 
   var pendingMapCameraFn = null;
+  var revealCameraTimerId = null;
+  var revealCameraRafId = null;
+  var mapInitResizeTimerId = null;
   var mapAttribUserToggled = false;
+
+  function cancelPendingMapCameraTimer() {
+    if (revealCameraTimerId !== null) {
+      clearTimeout(revealCameraTimerId);
+      revealCameraTimerId = null;
+    }
+    if (revealCameraRafId !== null && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(revealCameraRafId);
+      revealCameraRafId = null;
+    }
+  }
+
+  function scheduleMapCamera(fn, delayMs) {
+    cancelPendingMapCameraTimer();
+    if (delayMs === 0 && typeof requestAnimationFrame === "function") {
+      revealCameraRafId = requestAnimationFrame(function() {
+        revealCameraRafId = null;
+        fn();
+      });
+    } else {
+      revealCameraTimerId = setTimeout(function() {
+        revealCameraTimerId = null;
+        fn();
+      }, delayMs || 0);
+    }
+  }
 
   function collapseMapAttributionControl() {
     if (mapAttribUserToggled) return;
     var attrib = document.querySelector("#flag-study-map .maplibregl-ctrl-attrib");
     if (!attrib) return;
+    if (!attrib.classList.contains("maplibregl-compact-show") && !attrib.hasAttribute("open")) return;
     attrib.classList.remove("maplibregl-compact-show");
     if (attrib.hasAttribute("open")) attrib.removeAttribute("open");
   }
@@ -1994,7 +2024,7 @@
     if (typeof pendingMapCameraFn === "function") {
       var fn = pendingMapCameraFn;
       pendingMapCameraFn = null;
-      setTimeout(fn, 60);
+      scheduleMapCamera(fn, 0);
     }
   }
 
@@ -2203,12 +2233,16 @@
           : "📍 Pin placed! Press Space to lock in.";
       });
     }
-    setTimeout(function() {
+    if (mapInitResizeTimerId !== null) {
+      clearTimeout(mapInitResizeTimerId);
+    }
+    mapInitResizeTimerId = setTimeout(function() {
+      mapInitResizeTimerId = null;
       if (flagStudyMap) {
         flagStudyMap.resize();
         collapseMapAttributionControl();
       }
-    }, 100);
+    }, 80);
   }
 
   window.cycleMapStyle = function() {
@@ -2225,6 +2259,7 @@
 
   function clearFlagMapLayers() {
     pendingMapCameraFn = null;
+    cancelPendingMapCameraTimer();
     if (flagUserPinMarker) {
       flagUserPinMarker.remove();
       flagUserPinMarker = null;
@@ -2456,6 +2491,31 @@
     return maxSpan < 1.5;
   }
 
+  var borderMetricsCache = Object.create(null);
+
+  function getBorderMetrics(geojson, item) {
+    if (!geojson) {
+      return {
+        isTiny: true,
+        focusRingFade: getFocusRingFadeRange(null, item),
+        camBbox: null
+      };
+    }
+    var key = (item && (item.iso2 || item.name)) || "";
+    if (key && borderMetricsCache[key]) {
+      return borderMetricsCache[key];
+    }
+    var metrics = {
+      isTiny: isTinyGeoJsonBbox(geojson),
+      focusRingFade: getFocusRingFadeRange(geojson, item),
+      camBbox: getCameraFocusBbox(geojson, item)
+    };
+    if (key) {
+      borderMetricsCache[key] = metrics;
+    }
+    return metrics;
+  }
+
   // =========================================================================
   // Flag Preloading, Aspect-Ratio Fitting & Zoom Controls
   // =========================================================================
@@ -2505,7 +2565,7 @@
     imgEl.style.height = Math.round(renderH) + "px";
   }
 
-  function resetFlagZoom() {
+  function resetFlagZoom(skipFit) {
     flagIsZoomed = false;
     var stage = document.getElementById("flag-stage");
     var imgEl = document.getElementById("flag-img");
@@ -2516,7 +2576,7 @@
       imgEl.title = isMobileOrTouch() ? "Tap to zoom flag" : "Click to zoom flag (+40%)";
     }
     if (hint) hint.textContent = isMobileOrTouch() ? "🔍 Tap flag to zoom" : "🔍 Click flag to zoom";
-    fitFlagImageToStage();
+    if (!skipFit) fitFlagImageToStage();
   }
 
   window.toggleFlagZoom = function(evt) {
@@ -2544,15 +2604,27 @@
     }
   });
 
+  var viewportResizeRafId = null;
   function handleViewportResize() {
     fitFlagImageToStage();
     if (flagStudyMap) {
       try { flagStudyMap.resize(); } catch (e) {}
     }
   }
-  window.addEventListener("resize", handleViewportResize);
+  function scheduleViewportResize() {
+    if (viewportResizeRafId !== null) return;
+    if (typeof requestAnimationFrame === "function") {
+      viewportResizeRafId = requestAnimationFrame(function() {
+        viewportResizeRafId = null;
+        handleViewportResize();
+      });
+    } else {
+      handleViewportResize();
+    }
+  }
+  window.addEventListener("resize", scheduleViewportResize);
   window.addEventListener("orientationchange", function() {
-    setTimeout(handleViewportResize, 150);
+    setTimeout(scheduleViewportResize, 150);
   });
 
   // =========================================================================
@@ -2560,8 +2632,9 @@
   // =========================================================================
   function renderCountryOnStudyMap(item, userCoords, onPinEvaluated) {
     var panel = document.getElementById("flag-map-panel");
+    var wasVisible = (panel.style.display === "flex");
     panel.style.display = "flex";
-    fitFlagImageToStage();
+    if (!wasVisible) fitFlagImageToStage();
     clearFlagMapLayers();
 
     var testedName = item.name;
@@ -2586,13 +2659,14 @@
       }
 
       var geojson = getCountryGeometry(item);
+      var metrics = getBorderMetrics(geojson, item);
       var directHit = false;
       var distKm = userCoords ? getDistanceKm(userCoords.lat, userCoords.lng, item.lat, item.lng) : 0;
 
       if (userCoords) {
         if (geojson && isLatLngInsideGeoJson(userCoords.lat, userCoords.lng, geojson)) {
           directHit = true;
-        } else if ((!geojson || isTinyGeoJsonBbox(geojson)) && distKm <= 160) {
+        } else if (metrics.isTiny && distKm <= 160) {
           directHit = true;
         }
       }
@@ -2606,7 +2680,7 @@
           properties: { color: borderColor }
         });
       }
-      var focusRingFade = getFocusRingFadeRange(geojson, item);
+      var focusRingFade = metrics.focusRingFade;
       var focusFc = { type: "FeatureCollection", features: [] };
       if (focusRingFade) {
         focusFc.features.push({
@@ -2629,7 +2703,7 @@
         flagStudyMap.resize();
         collapseMapAttributionControl();
         var pad = isMobileOrTouch() ? 18 : 30;
-        var camBbox = getCameraFocusBbox(geojson, item);
+        var camBbox = metrics.camBbox;
         if (camBbox) {
           var bounds = new maplibregl.LngLatBounds(camBbox[0], camBbox[1]);
           var centerLng = (camBbox[0][0] + camBbox[1][0]) / 2;
@@ -2661,7 +2735,7 @@
       };
 
       pendingMapCameraFn = mapStyleReady ? null : applyRevealCamera;
-      setTimeout(applyRevealCamera, 90);
+      scheduleMapCamera(applyRevealCamera, (wasVisible && mapStyleReady) ? 0 : 60);
 
       if (onPinEvaluated) onPinEvaluated(directHit, distKm);
     });
@@ -3150,6 +3224,8 @@
   // =========================================================================
   // Card Lifecycle, Run Management & Mode/Deck Switching
   // =========================================================================
+  var flagLoadMsgTimerId = null;
+
   function loadNextFlagCard() {
     if (flagSeenCount >= 1) {
       dismissFlagOnboardingBubble();
@@ -3185,25 +3261,7 @@
     var imgEl = document.getElementById("flag-img");
     var loadMsg = document.getElementById("flag-loading");
     var zoomHint = document.getElementById("flag-zoom-hint");
-    resetFlagZoom();
-    imgEl.style.display = "none";
-    imgEl.style.width = "";
-    imgEl.style.height = "";
-    if (zoomHint) zoomHint.style.display = "none";
-    loadMsg.style.display = "block";
-    loadMsg.textContent = "⏳ Loading Flag...";
-
-    var cardIso2 = currentFlagItem.iso2;
-    imgEl.onload = function() {
-      loadMsg.style.display = "none";
-      imgEl.style.display = "block";
-      fitFlagImageToStage();
-      if (zoomHint) zoomHint.style.display = "block";
-    };
-    imgEl.onerror = function() {
-      loadMsg.textContent = "⚠️ Could not load flag SVG.";
-    };
-    imgEl.src = getFlagImageUrl(cardIso2);
+    resetFlagZoom(true);
 
     setupMultipleChoiceOptions(currentFlagItem);
 
@@ -3229,7 +3287,6 @@
     var touchMode = isMobileOrTouch();
     if (flagTrainerMode === "map_pin") {
       mapPanel.style.display = "flex";
-      fitFlagImageToStage();
       loadStaticCountryBorders();
       if (typeof maplibregl !== "undefined") {
         ensureFlagStudyMap();
@@ -3274,7 +3331,50 @@
       setButtonLabelWithShortcut(actBtn, "👁️ Reveal Nation", " (Space)");
     }
 
-    fitFlagImageToStage();
+    if (flagLoadMsgTimerId !== null) {
+      clearTimeout(flagLoadMsgTimerId);
+      flagLoadMsgTimerId = null;
+    }
+    var cardIso2 = currentFlagItem.iso2;
+    var nextFlagUrl = getFlagImageUrl(cardIso2);
+    var showLoadedFlag = function() {
+      if (flagLoadMsgTimerId !== null) {
+        clearTimeout(flagLoadMsgTimerId);
+        flagLoadMsgTimerId = null;
+      }
+      loadMsg.style.display = "none";
+      imgEl.style.width = "";
+      imgEl.style.height = "";
+      imgEl.style.display = "block";
+      fitFlagImageToStage();
+      if (zoomHint) zoomHint.style.display = "block";
+    };
+    imgEl.onload = showLoadedFlag;
+    imgEl.onerror = function() {
+      if (flagLoadMsgTimerId !== null) {
+        clearTimeout(flagLoadMsgTimerId);
+        flagLoadMsgTimerId = null;
+      }
+      imgEl.style.display = "none";
+      if (zoomHint) zoomHint.style.display = "none";
+      loadMsg.style.display = "block";
+      loadMsg.textContent = "⚠️ Could not load flag SVG.";
+    };
+    imgEl.src = nextFlagUrl;
+    if (imgEl.complete && imgEl.naturalWidth > 0) {
+      showLoadedFlag();
+    } else {
+      flagLoadMsgTimerId = setTimeout(function() {
+        flagLoadMsgTimerId = null;
+        if (!imgEl.complete || !imgEl.naturalWidth) {
+          imgEl.style.display = "none";
+          if (zoomHint) zoomHint.style.display = "none";
+          loadMsg.style.display = "block";
+          loadMsg.textContent = "⏳ Loading Flag...";
+        }
+      }, 60);
+    }
+
     precacheNextFlagImage();
   }
 
