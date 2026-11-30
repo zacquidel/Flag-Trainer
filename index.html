@@ -1267,6 +1267,7 @@
   var flagShowMapOnReveal = true;
   var flagOnboardingBubbleDismissed = false;
   var flagMcChoices = [];
+  var flagCurrentCardMissed = false;
 
   var flagStudyMap = null;
   var mapStyleReady = false;
@@ -2276,6 +2277,8 @@
   function clearFlagMapLayers() {
     pendingMapCameraFn = null;
     cancelPendingMapCameraTimer();
+    var statusRight = document.getElementById("flag-map-status-right");
+    if (statusRight) statusRight.textContent = "🟢 Green Border = Country";
     if (flagUserPinMarker) {
       flagUserPinMarker.remove();
       flagUserPinMarker = null;
@@ -2620,7 +2623,7 @@
   // =========================================================================
   // Reveal Map Rendering & Pin-to-Guess Evaluation
   // =========================================================================
-  function renderCountryOnStudyMap(item, userCoords, onPinEvaluated) {
+  function renderCountryOnStudyMap(item, userCoords, onPinEvaluated, overrideColor) {
     var panel = document.getElementById("flag-map-panel");
     var wasVisible = (panel.style.display === "flex");
     panel.style.display = "flex";
@@ -2661,7 +2664,11 @@
         }
       }
 
-      var borderColor = (!userCoords || directHit) ? "#22c55e" : "#facc15";
+      var borderColor = overrideColor || ((!userCoords || directHit) ? "#22c55e" : "#facc15");
+      var statusRight = document.getElementById("flag-map-status-right");
+      if (statusRight) {
+        statusRight.textContent = (borderColor === "#facc15") ? "🟡 Yellow Border = Missed" : "🟢 Green Border = Country";
+      }
       var borderFc = { type: "FeatureCollection", features: [] };
       if (geojson) {
         borderFc.features.push({
@@ -2746,7 +2753,8 @@
       var panel = document.getElementById("flag-map-panel");
       if (flagState === "revealed" && flagShowMapOnReveal && currentFlagItem) {
         document.getElementById("flag-map-status-left").textContent = "🎯 " + currentFlagItem.name + " (" + currentFlagItem.capital + ")";
-        renderCountryOnStudyMap(currentFlagItem, null, null);
+        var revealColor = (flagTrainerMode === "multiple_choice" && flagCurrentCardMissed) ? "#facc15" : null;
+        renderCountryOnStudyMap(currentFlagItem, null, null, revealColor);
       } else {
         panel.style.display = "none";
         fitFlagImageToStage();
@@ -2913,6 +2921,7 @@
     if (!picked || !currentFlagItem) return;
 
     var isCorrect = (picked.name === currentFlagItem.name);
+    flagCurrentCardMissed = !isCorrect;
     for (var b = 0; b < 4; b++) {
       var btn = document.getElementById("mc-btn-" + b);
       btn.disabled = true;
@@ -3026,7 +3035,8 @@
       });
     } else if (flagShowMapOnReveal) {
       document.getElementById("flag-map-status-left").textContent = "🎯 " + currentFlagItem.name + " (" + currentFlagItem.capital + ")";
-      renderCountryOnStudyMap(currentFlagItem, null, null);
+      var revealColor = (flagTrainerMode === "multiple_choice" && flagCurrentCardMissed) ? "#facc15" : null;
+      renderCountryOnStudyMap(currentFlagItem, null, null, revealColor);
     }
   }
 
@@ -3247,6 +3257,7 @@
     flagState = "guessing";
     currentHintLevel = 0;
     flagUserPinCoords = null;
+    flagCurrentCardMissed = false;
     syncCardMobileStateClasses();
     updateFlagProgressBadge();
 

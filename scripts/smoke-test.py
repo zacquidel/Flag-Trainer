@@ -308,6 +308,34 @@ def run_browser_checks(port: int) -> tuple[list[str], list[tuple[str, str]]]:
         if not all(mc_check.values()):
             hard_failures.append(f"VEX-34 regression: Multiple Choice flow failed: {mc_check}")
 
+        # VEX-50: Missing an MC guess renders yellow (#facc15) overlay; correct MC guess renders green (#22c55e)
+        mc_color = page.evaluate("""async () => {
+          flagShowMapOnReveal = true;
+          startFlagTrainerRun("multiple_choice");
+          const wrongIdx = flagMcChoices.findIndex(c => c.name !== currentFlagItem.name);
+          submitFlagMcChoice(wrongIdx);
+          await new Promise(r => setTimeout(r, 80));
+          const missColor = currentOverlayData && currentOverlayData.borderFc.features[0]
+            ? currentOverlayData.borderFc.features[0].properties.color : null;
+          const missLabel = document.getElementById("flag-map-status-right").textContent;
+
+          loadNextFlagCard();
+          const rightIdx = flagMcChoices.findIndex(c => c.name === currentFlagItem.name);
+          submitFlagMcChoice(rightIdx);
+          await new Promise(r => setTimeout(r, 80));
+          const hitColor = currentOverlayData && currentOverlayData.borderFc.features[0]
+            ? currentOverlayData.borderFc.features[0].properties.color : null;
+          const hitLabel = document.getElementById("flag-map-status-right").textContent;
+          return {
+            missYellow: missColor === "#facc15",
+            missLabelOk: missLabel.includes("Yellow"),
+            hitGreen: hitColor === "#22c55e",
+            hitLabelOk: hitLabel.includes("Green"),
+          };
+        }""")
+        if not all(mc_color.values()):
+            hard_failures.append(f"VEX-50 regression: MC map overlay color check failed: {mc_color}")
+
         # VEX-46 / VEX-47 / VEX-48: Pre-normalized index, missedFlagsCache clear, end-of-deck precache skip
         hygiene_check = page.evaluate("""() => {
           const idxOk = (NATIONS.length === 195 && NATIONS_BY_NAME["Cyprus"] && NATIONS_BY_NAME["Cyprus"].iso2 === "cy");
