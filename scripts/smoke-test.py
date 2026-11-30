@@ -71,10 +71,6 @@ def check_static_audits(html: str, js_code: str) -> list[tuple[str, str]]:
     """Return list of (ticket, description) warnings for tracked perf/hygiene audits."""
     warnings = []
 
-    # VEX-36: Synchronous render-blocking MapLibre <script>
-    if re.search(r'<script\s+src="[^"]*maplibre-gl[^"]*"(?![^>]*\b(?:defer|async)\b)[^>]*>', html):
-        warnings.append(("VEX-36", "MapLibre GL <script> is synchronous (missing defer/lazy load)"))
-
     # VEX-40: backdrop-filter on mobile sticky .flag-action-row or animated filter on #flag-img
     if re.search(r"\.flag-action-row\s*\{[^}]*backdrop-filter\s*:", html, flags=re.S):
         warnings.append(("VEX-40", "Mobile .flag-action-row uses backdrop-filter over WebGL map"))
@@ -89,6 +85,30 @@ def check_static_audits(html: str, js_code: str) -> list[tuple[str, str]]:
     return warnings
 
 
+def check_static_regressions(html: str) -> list[str]:
+    """Static hard-fail regression checks."""
+    import json
+
+    failures = []
+    # VEX-36: No synchronous render-blocking MapLibre tags
+    if re.search(r'<script\s+src="[^"]*maplibre-gl[^"]*"[^>]*>', html):
+        failures.append("VEX-36 regression: synchronous MapLibre <script> tag present in index.html")
+    if re.search(r'<link\s+[^>]*maplibre-gl[^>]*>', html):
+        failures.append("VEX-36 regression: render-blocking MapLibre <link> tag present in index.html")
+
+    # VEX-38: Bundled lossless 195-nation countries.geo.json + LICENSES.md
+    geo_path = REPO_ROOT / "countries.geo.json"
+    if not geo_path.is_file():
+        failures.append("VEX-38 regression: countries.geo.json missing from repo root")
+    else:
+        geo = json.loads(geo_path.read_text(encoding="utf-8"))
+        if len(geo.get("features", [])) != 195:
+            failures.append(f"VEX-38 regression: countries.geo.json has {len(geo.get('features', []))} features (expected 195)")
+    if not (REPO_ROOT / "LICENSES.md").is_file():
+        failures.append("VEX-38 regression: LICENSES.md missing from repo root")
+    return failures
+
+
 def run_browser_checks(port: int) -> tuple[list[str], list[tuple[str, str]]]:
     """Run Playwright desktop & mobile checks. Returns (hard_failures, audit_warnings)."""
     hard_failures: list[str] = []
@@ -99,15 +119,42 @@ def run_browser_checks(port: int) -> tuple[list[str], list[tuple[str, str]]]:
         browser = p.chromium.launch(headless=True)
 
         # ------------------------------------------------------------------
-        # 1. Desktop (1280x860): core flows, VEX-22/23/28 regressions & audits
+        # 0. VEX-36 / VEX-37: Cold boot with Map on Reveal OFF fetches 0 map/border/local-flag assets
+        # ------------------------------------------------------------------
+        lazy_page = browser.new_page(viewport={"width": 1280, "height": 860})
+        lazy_page.on("pageerror", lambda err: page_errors.append(f"Lazy-boot pageerror: {err}"))
+        lazy_reqs: list[str] = []
+        lazy_page.on("request", lambda req: lazy_reqs.append(req.url))
+        lazy_page.add_init_script(
+            'localStorage.setItem("flag_trainer_prefs_v1", JSON.stringify({ showMapOnReveal: false }));'
+        )
+        lazy_page.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+        lazy_page.wait_for_timeout(900)
+        if any("maplibre-gl" in u for u in lazy_reqs):
+            hard_failures.append("VEX-36 regression: MapLibre fetched on boot even with Map on Reveal OFF")
+        if any("countries.geo.json" in u or "ne_50m" in u for u in lazy_reqs):
+            hard_failures.append("VEX-37 regression: GeoJSON borders fetched on boot even with Map on Reveal OFF")
+        if any("/flags/" in u for u in lazy_reqs):
+            hard_failures.append("VEX-36 regression: Unexpected local /flags/ 404 request on cold boot")
+        # Toggling Map on Reveal ON must load MapLibre + local ./countries.geo.json on demand
+        lazy_page.evaluate("toggleFlagMapOnReveal()")
+        lazy_page.wait_for_timeout(1200)
+        if not any("maplibre-gl" in u for u in lazy_reqs):
+            hard_failures.append("VEX-36 regression: MapLibre did not lazy-load when Map on Reveal toggled ON")
+        if not any(f"127.0.0.1:{port}/countries.geo.json" in u for u in lazy_reqs):
+            hard_failures.append("VEX-38 regression: Local ./countries.geo.json was not loaded when Map toggled ON")
+        lazy_page.close()
+
+        # ------------------------------------------------------------------
+        # 1. Desktop (1280x860): core flows, VEX-22/23/28/30..38 regressions
         # ------------------------------------------------------------------
         page = browser.new_page(viewport={"width": 1280, "height": 860})
         page.on("pageerror", lambda err: page_errors.append(f"Desktop pageerror: {err}"))
         page.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
         page.wait_for_timeout(1200)
 
-        # Ensure borders load for geometry checks
-        page.evaluate("() => loadStaticCountryBorders()")
+        # Ensure borders + MapLibre load for geometry & map checks
+        page.evaluate("() => Promise.all([ensureMapLibreLoaded(), loadStaticCountryBorders()])")
 
         # Check zero desktop horizontal overflow
         desk_overflow = page.evaluate(
@@ -316,7 +363,8 @@ def main() -> int:
         print(f"[FAIL] {exc}", file=sys.stderr)
         return 1
 
-    # 2. Static audits
+    # 2. Static regressions & audits
+    hard_failures = check_static_regressions(html)
     audit_warnings = check_static_audits(html, js_code)
 
     # 3. Local HTTP server + Playwright checks
@@ -324,7 +372,8 @@ def main() -> int:
     port = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     try:
-        hard_failures, browser_warnings = run_browser_checks(port)
+        browser_failures, browser_warnings = run_browser_checks(port)
+        hard_failures.extend(browser_failures)
         audit_warnings.extend(browser_warnings)
     finally:
         httpd.shutdown()

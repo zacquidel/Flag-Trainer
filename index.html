@@ -7,7 +7,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Flag Trainer &amp; Geography Study Suite</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.6.1/maplibre-gl.css" />
 <style>
   /* =========================================================================
      Base Layout & Card Shell
@@ -982,7 +981,6 @@
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.6.1/maplibre-gl.js"></script>
 <script>
   // =========================================================================
   // Nation Dataset (195 Sovereign Nations)
@@ -1243,6 +1241,60 @@
   var flagUserPinCoords = null;
   var flagUserPinMarker = null;
   var flagPinEvaluating = false;
+  var MAPLIBRE_CSS_URL = "https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.6.1/maplibre-gl.css";
+  var MAPLIBRE_JS_URL = "https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.6.1/maplibre-gl.js";
+  var mapLibreLoadPromise = null;
+
+  function ensureMapLibreLoaded() {
+    if (typeof maplibregl !== "undefined") return Promise.resolve(true);
+    if (mapLibreLoadPromise) return mapLibreLoadPromise;
+
+    mapLibreLoadPromise = new Promise(function(resolve) {
+      if (!document.querySelector('link[data-maplibre-css="1"]')) {
+        var link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = MAPLIBRE_CSS_URL;
+        link.setAttribute("data-maplibre-css", "1");
+        document.head.appendChild(link);
+      }
+      var existingScript = document.querySelector('script[data-maplibre-js="1"]');
+      if (existingScript) {
+        existingScript.addEventListener("load", function() { resolve(typeof maplibregl !== "undefined"); }, { once: true });
+        existingScript.addEventListener("error", function() { mapLibreLoadPromise = null; resolve(false); }, { once: true });
+        return;
+      }
+      var script = document.createElement("script");
+      script.src = MAPLIBRE_JS_URL;
+      script.async = true;
+      script.setAttribute("data-maplibre-js", "1");
+      script.onload = function() {
+        resolve(typeof maplibregl !== "undefined");
+      };
+      script.onerror = function() {
+        mapLibreLoadPromise = null;
+        resolve(false);
+      };
+      document.head.appendChild(script);
+    });
+    return mapLibreLoadPromise;
+  }
+
+  function warmMapAssetsIfNeeded(deferToIdle) {
+    if (!flagShowMapOnReveal && flagTrainerMode !== "map_pin") return;
+    var trigger = function() {
+      ensureMapLibreLoaded();
+      loadStaticCountryBorders();
+    };
+    if (deferToIdle) {
+      if (typeof window.requestIdleCallback === "function") {
+        window.requestIdleCallback(trigger, { timeout: 1500 });
+      } else {
+        setTimeout(trigger, 50);
+      }
+    } else {
+      trigger();
+    }
+  }
 
   // =========================================================================
   // Country Border GeoJSON Loading & Geometry Overrides
@@ -1253,6 +1305,7 @@
   var countryBordersPromise = null;
   var COUNTRY_BORDER_URLS = [
     "./countries.geo.json",
+    "https://cdn.jsdelivr.net/gh/zacquidel/Flag-Trainer@main/countries.geo.json",
     "https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_50m_admin_0_countries.geojson",
     "https://cdn.jsdelivr.net/gh/martynafford/natural-earth-geojson@master/50m/cultural/ne_50m_admin_0_countries.json",
     "https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_110m_admin_0_countries.geojson"
@@ -1789,19 +1842,10 @@
   // =========================================================================
   // Flag Image Asset URLs & Progress Badge
   // =========================================================================
-  var localFlagsUnavailable = false;
   var precachedFlagUrls = {};
 
-  function getLocalFlagUrl(iso2) {
-    return "./flags/" + encodeURIComponent(iso2) + ".svg";
-  }
-
-  function getFallbackFlagUrl(iso2) {
+  function getFlagImageUrl(iso2) {
     return "https://flagcdn.com/" + encodeURIComponent(iso2) + ".svg";
-  }
-
-  function getPreferredFlagUrl(iso2) {
-    return localFlagsUnavailable ? getFallbackFlagUrl(iso2) : getLocalFlagUrl(iso2);
   }
 
   function updateFlagProgressBadge() {
@@ -2420,22 +2464,10 @@
       var nextIdx = (flagCursor < flagDeck.length) ? flagCursor : 0;
       var nextItem = flagDeck[nextIdx];
       if (nextItem) {
-        var targetUrl = getPreferredFlagUrl(nextItem.iso2);
+        var targetUrl = getFlagImageUrl(nextItem.iso2);
         if (precachedFlagUrls[targetUrl]) return;
         precachedFlagUrls[targetUrl] = true;
         var preImg = new Image();
-        var triedPreFallback = localFlagsUnavailable;
-        preImg.onerror = function() {
-          if (!triedPreFallback) {
-            triedPreFallback = true;
-            localFlagsUnavailable = true;
-            var fallbackUrl = getFallbackFlagUrl(nextItem.iso2);
-            if (!precachedFlagUrls[fallbackUrl]) {
-              precachedFlagUrls[fallbackUrl] = true;
-              preImg.src = fallbackUrl;
-            }
-          }
-        };
         preImg.src = targetUrl;
       }
     }
@@ -2530,27 +2562,29 @@
     var panel = document.getElementById("flag-map-panel");
     panel.style.display = "flex";
     fitFlagImageToStage();
-    ensureFlagStudyMap();
     clearFlagMapLayers();
 
-    var lineFc = { type: "FeatureCollection", features: [] };
-    if (userCoords && flagStudyMap && typeof maplibregl !== "undefined") {
-      flagUserPinMarker = new maplibregl.Marker({ element: createDotElement("map-dot-user") })
-        .setLngLat([userCoords.lng, userCoords.lat])
-        .addTo(flagStudyMap);
-      lineFc.features.push({
-        type: "Feature",
-        geometry: {
-          type: "LineString",
-          coordinates: [[alignLngNear(userCoords.lng, item.lng), userCoords.lat], [item.lng, item.lat]]
-        },
-        properties: {}
-      });
-    }
-
     var testedName = item.name;
-    loadStaticCountryBorders().then(function() {
+    Promise.all([ensureMapLibreLoaded(), loadStaticCountryBorders()]).then(function() {
       if (!currentFlagItem || currentFlagItem.name !== testedName) return;
+      ensureFlagStudyMap();
+      clearFlagMapLayers();
+
+      var lineFc = { type: "FeatureCollection", features: [] };
+      if (userCoords && flagStudyMap && typeof maplibregl !== "undefined") {
+        flagUserPinMarker = new maplibregl.Marker({ element: createDotElement("map-dot-user") })
+          .setLngLat([userCoords.lng, userCoords.lat])
+          .addTo(flagStudyMap);
+        lineFc.features.push({
+          type: "Feature",
+          geometry: {
+            type: "LineString",
+            coordinates: [[alignLngNear(userCoords.lng, item.lng), userCoords.lat], [item.lng, item.lat]]
+          },
+          properties: {}
+        });
+      }
+
       var geojson = getCountryGeometry(item);
       var directHit = false;
       var distKm = userCoords ? getDistanceKm(userCoords.lat, userCoords.lng, item.lat, item.lng) : 0;
@@ -2641,6 +2675,9 @@
     dismissFlagOnboardingBubble();
     saveStudyPrefs();
     renderMapToggleButton();
+    if (flagShowMapOnReveal) {
+      warmMapAssetsIfNeeded(false);
+    }
     if (flagTrainerMode !== "map_pin") {
       var panel = document.getElementById("flag-map-panel");
       if (flagState === "revealed" && flagShowMapOnReveal && currentFlagItem) {
@@ -3026,17 +3063,10 @@
             var img = document.createElement("img");
             img.className = "summary-missed-flag";
             img.alt = item.name + " flag";
-            var triedThumbFallback = localFlagsUnavailable;
             img.onerror = function() {
-              if (!triedThumbFallback) {
-                triedThumbFallback = true;
-                localFlagsUnavailable = true;
-                img.src = getFallbackFlagUrl(item.iso2);
-              } else {
-                img.style.display = "none";
-              }
+              img.style.display = "none";
             };
-            img.src = getPreferredFlagUrl(item.iso2);
+            img.src = getFlagImageUrl(item.iso2);
             chip.appendChild(img);
 
             var nameSpan = document.createElement("span");
@@ -3164,7 +3194,6 @@
     loadMsg.textContent = "⏳ Loading Flag...";
 
     var cardIso2 = currentFlagItem.iso2;
-    var triedFallback = localFlagsUnavailable;
     imgEl.onload = function() {
       loadMsg.style.display = "none";
       imgEl.style.display = "block";
@@ -3172,16 +3201,9 @@
       if (zoomHint) zoomHint.style.display = "block";
     };
     imgEl.onerror = function() {
-      if (!triedFallback) {
-        triedFallback = true;
-        localFlagsUnavailable = true;
-        imgEl.src = getFallbackFlagUrl(cardIso2);
-        precacheNextFlagImage();
-      } else {
-        loadMsg.textContent = "⚠️ Could not load flag SVG.";
-      }
+      loadMsg.textContent = "⚠️ Could not load flag SVG.";
     };
-    imgEl.src = getPreferredFlagUrl(cardIso2);
+    imgEl.src = getFlagImageUrl(cardIso2);
 
     setupMultipleChoiceOptions(currentFlagItem);
 
@@ -3208,11 +3230,31 @@
     if (flagTrainerMode === "map_pin") {
       mapPanel.style.display = "flex";
       fitFlagImageToStage();
-      ensureFlagStudyMap();
-      if (flagStudyMap) flagStudyMap.jumpTo({ center: [0, 20], zoom: 1 });
-      document.getElementById("flag-map-status-left").textContent = touchMode
-        ? "📍 Tap the map to drop your pin"
-        : "📍 Click the map to drop your country pin";
+      loadStaticCountryBorders();
+      if (typeof maplibregl !== "undefined") {
+        ensureFlagStudyMap();
+        if (flagStudyMap) flagStudyMap.jumpTo({ center: [0, 20], zoom: 1 });
+      } else {
+        var mapCardName = currentFlagItem.name;
+        document.getElementById("flag-map-status-left").textContent = "⏳ Loading world map...";
+        ensureMapLibreLoaded().then(function(ok) {
+          if (!ok || flagTrainerMode !== "map_pin") return;
+          ensureFlagStudyMap();
+          if (flagStudyMap && flagState === "guessing") {
+            flagStudyMap.jumpTo({ center: [0, 20], zoom: 1 });
+          }
+          if (currentFlagItem && currentFlagItem.name === mapCardName && flagState === "guessing" && !flagUserPinCoords) {
+            document.getElementById("flag-map-status-left").textContent = isMobileOrTouch()
+              ? "📍 Tap the map to drop your pin"
+              : "📍 Click the map to drop your country pin";
+          }
+        });
+      }
+      if (typeof maplibregl !== "undefined") {
+        document.getElementById("flag-map-status-left").textContent = touchMode
+          ? "📍 Tap the map to drop your pin"
+          : "📍 Click the map to drop your country pin";
+      }
       nName.textContent = "Find this flag's country on the map, then lock in your pin!";
       actBtn.disabled = true;
       actBtn.textContent = touchMode ? "📍 Tap Map to Place Pin" : "📍 Click Map to Place Country Pin";
@@ -3435,8 +3477,7 @@
   // =========================================================================
   // Application Bootstrap
   // =========================================================================
-  // Boot using persisted preferences & stats, and pre-load static country borders
-  loadStaticCountryBorders();
+  // Boot using persisted preferences & stats; warm map & border assets only when active
   updateWeakestDropdownCount();
   loadStudyPrefs();
   loadStudyStats();
@@ -3445,6 +3486,7 @@
   var onboardBubble = document.getElementById("flag-map-onboard-bubble");
   if (onboardBubble) onboardBubble.style.display = flagOnboardingBubbleDismissed ? "none" : "block";
   startFlagTrainerRun(flagTrainerMode);
+  warmMapAssetsIfNeeded(true);
 </script>
 </body>
 </html>
